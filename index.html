@@ -1,0 +1,4202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKU &amp; Price List Archive</title>
+  <meta name="description" content="Dashboard arsip dan normalisasi daftar harga produk: Home, Data Update Harga, Normalisasi Tahap 1, Normalisasi Tahap 2, dan Audit." />
+  <meta property="og:title" content="SKU &amp; Price List Archive" />
+  <meta property="og:description" content="Dashboard arsip dan normalisasi daftar harga produk: Home, Data Update Harga, Normalisasi Tahap 1, Normalisasi Tahap 2, dan Audit." />
+  <style>
+    :root {
+      --font-display: 'Plus Jakarta Sans', 'Manrope', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --surface-muted: #eef2f6;
+      --surface-hover: #f1f5f9;
+      --surface-selected: #eff6ff;
+      --border: #dfe5ee;
+      --border-subtle: #edf1f6;
+      --border-strong: #cbd5e1;
+
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --text-faint: #94a3b8;
+
+      --accent: #0f172a;
+      --accent-hover: #1e293b;
+      --accent-blue: #1d4ed8;
+      --accent-blue-soft: #eff6ff;
+      --link: #0369a1;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --warn: #b45309;
+      --danger: #b91c1c;
+
+      --sidebar-w: 248px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    /* Dashboard App Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 35;
+      transition: transform 200ms var(--ease);
+    }
+
+    .sidebar-brand {
+      height: 58px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .sidebar-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .nav-group-label {
+      padding: 0 10px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-item {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .nav-item svg {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: color 140ms var(--ease);
+    }
+
+    .nav-item-text {
+      flex: 1 1 auto;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-item-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .nav-item:hover svg { color: var(--text); }
+
+    .nav-item.active {
+      background: var(--surface-muted);
+      border-color: var(--border);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .nav-item.active svg {
+      color: var(--accent-blue);
+    }
+
+    .nav-item.active .nav-item-count {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .sidebar-foot {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+    }
+
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 34;
+      background: rgba(15, 23, 42, 0.35);
+    }
+
+    /* Main Workspace Column */
+    .workspace {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      height: 58px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .menu-toggle {
+      display: none;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .breadcrumb-root {
+      color: var(--text-muted);
+      font-weight: 500;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+      cursor: pointer;
+    }
+
+    .breadcrumb-root:hover { color: var(--text); }
+
+    .breadcrumb-sep { color: var(--text-faint); }
+
+    .breadcrumb-cur {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Action Buttons */
+    .btn-primary {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 150ms var(--ease), transform 120ms var(--ease);
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary.compact {
+      height: 30px;
+      padding: 0 11px;
+      font-size: 11.5px;
+    }
+
+    .btn-reset-col {
+      border: 1px solid #bfdbfe;
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 140ms var(--ease);
+    }
+
+    .btn-reset-col:hover { background: #dbeafe; }
+
+    /* Main Canvas */
+    .main {
+      width: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 22px 28px 34px;
+    }
+
+    /* HOME DASHBOARD */
+    .home-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .home-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .home-subtitle {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .kpi-cell {
+      padding: 18px 20px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: transparent;
+      border-top: 0;
+      border-bottom: 0;
+      border-left: 0;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease);
+    }
+
+    .kpi-cell:last-child { border-right: 0; }
+    .kpi-cell:hover { background: var(--surface-subtle); }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .kpi-foot {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .home-grid-main {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+      align-items: stretch;
+    }
+
+    .home-grid-sub {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .panel-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stage-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-row {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      background: transparent;
+      padding: 15px 20px;
+      display: grid;
+      grid-template-columns: 30px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease);
+    }
+
+    .stage-row:last-child { border-bottom: 0; }
+    .stage-row:hover { background: var(--surface-subtle); }
+
+    .stage-idx {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stage-main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stage-name {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stage-stat {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stage-track {
+      height: 5px;
+      width: 100%;
+      background: var(--surface-muted);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .stage-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 320ms var(--ease);
+    }
+
+    .stage-fill.blue { background: var(--accent-blue); }
+    .stage-fill.green { background: var(--ok); }
+
+    .stage-arrow {
+      color: var(--text-faint);
+      font-size: 14px;
+      transition: transform 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .stage-row:hover .stage-arrow {
+      color: var(--text);
+      transform: translateX(2px);
+    }
+
+    .metric-list {
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-row {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 14px;
+      align-items: center;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease);
+    }
+
+    .metric-row:hover { background: var(--surface-subtle); }
+
+    .metric-row-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-row-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .metric-bar-wrap {
+      grid-column: 1 / -1;
+      height: 4px;
+      background: var(--surface-muted);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      background: #475569;
+      border-radius: 2px;
+    }
+
+    .metric-bar-fill.ok { background: var(--ok); }
+    .metric-bar-fill.blue { background: var(--accent-blue); }
+    .metric-bar-fill.warn { background: var(--warn); }
+
+    .panel-divider {
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 2px;
+    }
+
+    /* TABLE WORKSPACES */
+    .workspace-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .subtabs {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .subtab {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .subtab:hover { color: var(--text); }
+
+    .subtab.active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    .stats-line {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stats-line strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .data-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .filter-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1 1 240px;
+      max-width: 330px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .input, .select {
+      height: 34px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .input:focus, .select:focus {
+      background: var(--surface);
+      border-color: #94a3b8;
+    }
+
+    .input-search {
+      width: 100%;
+      padding-left: 32px;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      max-height: calc(100vh - 260px);
+      overflow-y: auto;
+    }
+
+    .table-scroll.with-drawer {
+      max-height: calc(100vh - 512px);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12.5px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      padding: 0;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border-subtle);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    thead th:last-child, tbody td:last-child { border-right: 0; }
+
+    thead th.th-active {
+      background: #f1f5fe;
+      color: var(--accent-blue);
+    }
+
+    .th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 8px 8px 12px;
+      min-height: 36px;
+    }
+
+    thead th.num .th-inner { padding-left: 10px; }
+
+    .th-sort-btn {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 auto;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    thead th.num .th-sort-btn {
+      justify-content: flex-end;
+      text-align: right;
+    }
+
+    .th-sort-btn:hover { color: var(--text); }
+
+    .sort-arrow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      flex-shrink: 0;
+    }
+
+    .th-filter-btn {
+      width: 22px;
+      height: 22px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-faint);
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+
+    .th-filter-btn:hover,
+    thead th:hover .th-filter-btn {
+      color: var(--text-secondary);
+      background: rgba(15, 23, 42, 0.05);
+    }
+
+    .th-filter-btn.filtered {
+      color: #ffffff;
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+    }
+
+    .th-filter-btn.open {
+      color: var(--text);
+      background: #e2e8f0;
+      border-color: var(--border-strong);
+    }
+
+    tbody td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      border-right: 1px solid #f8fafc;
+      vertical-align: top;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    tbody td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+
+    tbody tr:hover td { background: var(--surface-subtle); }
+
+    tbody tr.audit-row { cursor: pointer; }
+    tbody tr.audit-row:hover td { background: var(--surface-hover); }
+    tbody tr.audit-row.selected td {
+      background: var(--surface-selected);
+      border-bottom-color: #dbeafe;
+    }
+
+    td.mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    td.sku-strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    td.wrap {
+      white-space: normal;
+      min-width: 230px;
+      max-width: 400px;
+    }
+
+    td.empty-cell { color: #cbd5e1; }
+
+    a.file-link {
+      color: var(--link);
+      text-decoration: none;
+      font-size: 12px;
+    }
+
+    a.file-link:hover { text-decoration: underline; }
+
+    .table-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pager {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-page {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      min-height: 30px;
+      padding: 4px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .btn-page:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .btn-page:disabled { opacity: 0.4; cursor: default; }
+
+    .page-label {
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 600;
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    /* Excel Header Filter & Sort Popover */
+    .xl-popover {
+      position: fixed;
+      z-index: 80;
+      width: 288px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: popIn 140ms var(--ease);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .xl-pop-head {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-subtle);
+    }
+
+    .xl-pop-title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .xl-pop-close {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .xl-pop-close:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .xl-sort-group {
+      padding: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .xl-sort-item {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+
+    .xl-sort-item:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .xl-sort-item.active {
+      background: var(--accent-blue-soft);
+      border-color: #bfdbfe;
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .xl-search-box {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      position: relative;
+    }
+
+    .xl-search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 30px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .xl-search-input:focus {
+      background: var(--surface);
+      border-color: var(--accent-blue);
+    }
+
+    .xl-search-ico {
+      position: absolute;
+      left: 19px;
+      top: 17px;
+      width: 13px;
+      height: 13px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .xl-select-all {
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .xl-val-list {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px 6px;
+    }
+
+    .xl-val-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .xl-val-item:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .xl-val-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .xl-val-left input[type="checkbox"],
+    .xl-select-all input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .xl-val-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .xl-val-text.blank {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .xl-val-cnt {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .xl-trunc-note {
+      padding: 6px 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .xl-pop-foot {
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .xl-btn-clear {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .xl-btn-clear:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .xl-btn-apply {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 14px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .xl-btn-apply:hover { background: var(--accent-hover); }
+
+    /* Audit Reference Bottom Panel (aligned with workspace column on desktop) */
+    .audit-drawer {
+      position: fixed;
+      left: var(--sidebar-w);
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-top: 1px solid var(--border-strong);
+      box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.09);
+      display: flex;
+      flex-direction: column;
+      max-height: 54vh;
+      animation: drawerSlideUp 180ms var(--ease);
+    }
+
+    @keyframes drawerSlideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 12px 28px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-title-group {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1 1 auto;
+    }
+
+    .drawer-title {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .drawer-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .drawer-meta span.code {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .drawer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .drawer-body {
+      overflow: auto;
+      width: 100%;
+    }
+
+    .drawer-body thead th { background: var(--surface); }
+
+    tr.ref-highlight td { background: var(--ok-soft); }
+    tr.ref-highlight:hover td { background: #dcfce7; }
+
+    .status-ok { color: var(--ok); font-weight: 600; }
+    .status-warn { color: var(--warn); font-weight: 500; }
+    .status-danger { color: var(--danger); font-weight: 500; }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1024px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+        box-shadow: 12px 0 32px rgba(15, 23, 42, 0.16);
+      }
+      .menu-toggle {
+        display: inline-flex;
+      }
+      .audit-drawer {
+        left: 0;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-cell:nth-child(2) { border-right: 0; }
+      .kpi-cell:nth-child(1),
+      .kpi-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+      .home-grid-main,
+      .home-grid-sub {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 0 16px;
+        gap: 12px;
+        height: 52px;
+      }
+      .main {
+        padding: 16px 16px 24px;
+      }
+      .drawer-head {
+        padding: 10px 16px;
+        flex-wrap: wrap;
+      }
+      .kpi-strip {
+        grid-template-columns: 1fr;
+      }
+      .kpi-cell {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .kpi-cell:last-child { border-bottom: 0; }
+      .xl-popover {
+        width: min(288px, calc(100vw - 24px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Dashboard">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+        </span>
+        <span class="brand-name">SKU Archive</span>
+      </div>
+
+      <div class="sidebar-body">
+        <div>
+          <div class="nav-group-label">Menu Utama</div>
+          <nav class="sidebar-nav" aria-label="Menu Utama">
+            <button class="nav-item active" data-main="home" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
+              <span class="nav-item-text">Home</span>
+            </button>
+
+            <button class="nav-item" data-main="update-harga" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+              </svg>
+              <span class="nav-item-text">Data Update Harga</span>
+              <span id="nav-cnt-raw" class="nav-item-count"></span>
+            </button>
+
+            <button class="nav-item" data-main="normalisasi-1" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="21" x2="4" y2="14" />
+                <line x1="4" y1="10" x2="4" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12" y2="3" />
+                <line x1="20" y1="21" x2="20" y2="16" />
+                <line x1="20" y1="12" x2="20" y2="3" />
+                <line x1="1" y1="14" x2="7" y2="14" />
+                <line x1="9" y1="8" x2="15" y2="8" />
+                <line x1="17" y1="16" x2="23" y2="16" />
+              </svg>
+              <span class="nav-item-text">Normalisasi Tahap 1</span>
+              <span id="nav-cnt-s1" class="nav-item-count"></span>
+            </button>
+
+            <button class="nav-item" data-main="normalisasi-2" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 11 12 14 22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+              <span class="nav-item-text">Normalisasi Tahap 2</span>
+              <span id="nav-cnt-s2" class="nav-item-count"></span>
+            </button>
+
+            <button class="nav-item" data-main="audit" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                <line x1="8" y1="11" x2="14" y2="11" />
+              </svg>
+              <span class="nav-item-text">Audit</span>
+              <span id="nav-cnt-au" class="nav-item-count"></span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <div id="sidebar-foot" class="sidebar-foot">Memuat ringkasan arsip...</div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Buka Menu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div class="breadcrumb">
+            <button id="breadcrumb-home" class="breadcrumb-root" type="button">Dashboard</button>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span id="breadcrumb-current" class="breadcrumb-cur">Home</span>
+          </div>
+        </div>
+
+        <button id="btn-top-action" class="btn-primary" type="button">
+          <span id="top-action-label">Buka Audit</span>
+        </button>
+      </header>
+
+      <main class="main">
+        <!-- HOME OVERVIEW -->
+        <section id="panel-home">
+          <div class="home-header">
+            <div>
+              <h1 class="home-title">Ringkasan Arsip &amp; Normalisasi SKU</h1>
+              <div id="home-subtitle" class="home-subtitle">Memuat data ringkasan...</div>
+            </div>
+          </div>
+
+          <div class="kpi-strip">
+            <button id="kpi-card-products" class="kpi-cell" type="button">
+              <span class="kpi-label">Produk Terupdate</span>
+              <span id="kpi-products-val" class="kpi-value">-</span>
+              <span id="kpi-products-sub" class="kpi-foot">-</span>
+            </button>
+            <button id="kpi-card-master" class="kpi-cell" type="button">
+              <span class="kpi-label">Match Master SKU</span>
+              <span id="kpi-master-val" class="kpi-value">-</span>
+              <span id="kpi-master-sub" class="kpi-foot">-</span>
+            </button>
+            <button id="kpi-card-prices" class="kpi-cell" type="button">
+              <span class="kpi-label">Jenis Harga &amp; Tier</span>
+              <span id="kpi-prices-val" class="kpi-value">-</span>
+              <span id="kpi-prices-sub" class="kpi-foot">-</span>
+            </button>
+            <button id="kpi-card-anomalies" class="kpi-cell" type="button">
+              <span class="kpi-label">Catatan Anomali</span>
+              <span id="kpi-anomalies-val" class="kpi-value">-</span>
+              <span id="kpi-anomalies-sub" class="kpi-foot">-</span>
+            </button>
+          </div>
+
+          <div class="home-grid-main">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Alur &amp; Menu Data</h2>
+                <span class="panel-meta">Pilih menu untuk membuka tabel</span>
+              </div>
+              <div id="home-stage-list" class="stage-list"></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Pencocokan Master &amp; Folder</h2>
+                <span id="home-master-meta" class="panel-meta">-</span>
+              </div>
+              <div id="home-master-list" class="metric-list"></div>
+              <div class="panel-divider"></div>
+              <div id="home-folder-list" class="metric-list"></div>
+            </div>
+          </div>
+
+          <div class="home-grid-sub">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Cakupan Harga Tahap 1</h2>
+                <span class="panel-meta">Produk terupdate (2.624 item)</span>
+              </div>
+              <div id="home-tier-list" class="metric-list"></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Anomali Sumber Terbanyak</h2>
+                <span id="home-anomaly-meta" class="panel-meta">-</span>
+              </div>
+              <div id="home-anomaly-list" class="metric-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 1: DATA UPDATE HARGA -->
+        <section id="panel-update-harga" class="hidden">
+          <div class="workspace-head">
+            <div class="subtabs" role="tablist">
+              <button class="subtab active" data-uh-sub="latest">Harga Terupdate</button>
+              <button class="subtab" data-uh-sub="raw">Semua Baris</button>
+              <button class="subtab" data-uh-sub="price-types">Jenis Harga</button>
+              <button class="subtab" data-uh-sub="anomalies">Anomali</button>
+            </div>
+            <div id="stats-line" class="stats-line">Memuat data...</div>
+          </div>
+
+          <div class="data-frame">
+            <div class="filter-bar">
+              <div class="filter-controls">
+                <div class="search-wrap">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input id="search-input" class="input input-search" type="search" placeholder="Cari SKU, nama produk, atau file..." />
+                </div>
+                <select id="filter-folder" class="select">
+                  <option value="">Semua Folder</option>
+                  <option value="1">Folder 1</option>
+                  <option value="2">Folder 2</option>
+                  <option value="3">Folder 3</option>
+                  <option value="4">Folder 4</option>
+                </select>
+                <select id="filter-sku-state" class="select">
+                  <option value="">Semua SKU</option>
+                  <option value="has-sku">Ada SKU Lama</option>
+                  <option value="no-sku">Tanpa SKU Lama</option>
+                </select>
+                <select id="filter-anomaly-type" class="select hidden">
+                  <option value="">Semua Tipe Anomali</option>
+                </select>
+              </div>
+              <div class="filter-actions">
+                <button id="uh-reset-cols" class="btn-reset-col hidden" type="button">Reset Filter Kolom</button>
+                <button id="uh-export-csv" class="btn-secondary" type="button">Export CSV</button>
+              </div>
+            </div>
+
+            <div id="uh-scroll" class="table-scroll">
+              <table>
+                <thead id="table-head"></thead>
+                <tbody id="table-body"></tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <div id="page-info">0 baris</div>
+              <div class="pager">
+                <button id="uh-first" class="btn-page" title="Halaman Pertama">&laquo;</button>
+                <button id="uh-prev" class="btn-page">Sebelumnya</button>
+                <span id="uh-page-label" class="page-label">Hal 1 / 1</span>
+                <button id="uh-next" class="btn-page">Berikutnya</button>
+                <button id="uh-last" class="btn-page" title="Halaman Terakhir">&raquo;</button>
+              </div>
+              <div id="col-info">250 / hal</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: NORMALISASI TAHAP 1 -->
+        <section id="panel-normalisasi-1" class="hidden">
+          <div class="workspace-head">
+            <div class="subtabs" role="tablist">
+              <button class="subtab active" data-s1-sub="raw">Dari Data Raw</button>
+              <button class="subtab" data-s1-sub="latest">Terupdate per Produk</button>
+            </div>
+            <div id="s1-stats-line" class="stats-line">Memuat data...</div>
+          </div>
+
+          <div class="data-frame">
+            <div class="filter-bar">
+              <div class="filter-controls">
+                <div class="search-wrap">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input id="s1-search" class="input input-search" type="search" placeholder="Cari SKU, nama produk, atau file..." />
+                </div>
+                <select id="s1-folder" class="select">
+                  <option value="">Semua Folder</option>
+                  <option value="1">Folder 1</option>
+                  <option value="2">Folder 2</option>
+                  <option value="3">Folder 3</option>
+                  <option value="4">Folder 4</option>
+                </select>
+                <select id="s1-sku-state" class="select">
+                  <option value="">Semua SKU</option>
+                  <option value="has-sku">Ada SKU Lama</option>
+                  <option value="no-sku">Tanpa SKU Lama</option>
+                </select>
+                <select id="s1-price-state" class="select">
+                  <option value="">Semua Status Harga</option>
+                  <option value="has-any">Ada Harga (R1/R2/Ecer/Online)</option>
+                  <option value="has-r1">Ada R1</option>
+                  <option value="has-r2">Ada R2</option>
+                  <option value="has-ecer">Ada Ecer</option>
+                  <option value="has-online">Ada Online</option>
+                  <option value="no-price">Tanpa Harga</option>
+                </select>
+              </div>
+              <div class="filter-actions">
+                <button id="s1-reset-cols" class="btn-reset-col hidden" type="button">Reset Filter Kolom</button>
+                <button id="s1-export-csv" class="btn-secondary" type="button">Export CSV</button>
+              </div>
+            </div>
+
+            <div id="s1-scroll" class="table-scroll">
+              <table>
+                <thead id="s1-head"></thead>
+                <tbody id="s1-body"></tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <div id="s1-page-info">0 baris</div>
+              <div class="pager">
+                <button id="s1-first" class="btn-page" title="Halaman Pertama">&laquo;</button>
+                <button id="s1-prev" class="btn-page">Sebelumnya</button>
+                <span id="s1-page-label" class="page-label">Hal 1 / 1</span>
+                <button id="s1-next" class="btn-page">Berikutnya</button>
+                <button id="s1-last" class="btn-page" title="Halaman Terakhir">&raquo;</button>
+              </div>
+              <div id="s1-col-info">250 / hal</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: NORMALISASI TAHAP 2 -->
+        <section id="panel-normalisasi-2" class="hidden">
+          <div class="workspace-head">
+            <div class="subtabs" role="tablist">
+              <button class="subtab active" data-s2-sub="latest">Terupdate per Produk</button>
+              <button class="subtab" data-s2-sub="raw">Dari Data Raw</button>
+            </div>
+            <div id="s2-stats-line" class="stats-line">Memuat data...</div>
+          </div>
+
+          <div class="data-frame">
+            <div class="filter-bar">
+              <div class="filter-controls">
+                <div class="search-wrap">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input id="s2-search" class="input input-search" type="search" placeholder="Cari SKU lama, SKU baru, nama produk..." />
+                </div>
+                <select id="s2-folder" class="select">
+                  <option value="">Semua Folder</option>
+                  <option value="1">Folder 1</option>
+                  <option value="2">Folder 2</option>
+                  <option value="3">Folder 3</option>
+                  <option value="4">Folder 4</option>
+                </select>
+                <select id="s2-master-state" class="select">
+                  <option value="">Semua Status Master</option>
+                  <option value="matched">Ada SKU Baru (Match Master)</option>
+                  <option value="unmatched">Belum di Master (SKU Baru Kosong)</option>
+                  <option value="exact-sku">Match SKU Persis</option>
+                  <option value="sku-base-variant">Match Varian SKU</option>
+                  <option value="unique-name">Match Nama &amp; Spesifikasi</option>
+                </select>
+                <select id="s2-price-state" class="select">
+                  <option value="">Semua Status Harga</option>
+                  <option value="has-any">Ada Harga (R1/R2/Ecer/Online)</option>
+                  <option value="has-r1">Ada R1</option>
+                  <option value="has-r2">Ada R2</option>
+                  <option value="has-ecer">Ada Ecer</option>
+                  <option value="has-online">Ada Online</option>
+                  <option value="no-price">Tanpa Harga</option>
+                </select>
+              </div>
+              <div class="filter-actions">
+                <button id="s2-reset-cols" class="btn-reset-col hidden" type="button">Reset Filter Kolom</button>
+                <button id="s2-export-csv" class="btn-secondary" type="button">Export CSV</button>
+              </div>
+            </div>
+
+            <div id="s2-scroll" class="table-scroll">
+              <table>
+                <thead id="s2-head"></thead>
+                <tbody id="s2-body"></tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <div id="s2-page-info">0 baris</div>
+              <div class="pager">
+                <button id="s2-first" class="btn-page" title="Halaman Pertama">&laquo;</button>
+                <button id="s2-prev" class="btn-page">Sebelumnya</button>
+                <span id="s2-page-label" class="page-label">Hal 1 / 1</span>
+                <button id="s2-next" class="btn-page">Berikutnya</button>
+                <button id="s2-last" class="btn-page" title="Halaman Terakhir">&raquo;</button>
+              </div>
+              <div id="s2-col-info">250 / hal</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: AUDIT -->
+        <section id="panel-audit" class="hidden">
+          <div class="workspace-head">
+            <div class="subtabs" role="tablist">
+              <button class="subtab active" data-au-sub="latest">Terupdate per Produk</button>
+              <button class="subtab" data-au-sub="raw">Dari Data Raw</button>
+            </div>
+            <div id="au-stats-line" class="stats-line">Memuat data...</div>
+          </div>
+
+          <div class="data-frame">
+            <div class="filter-bar">
+              <div class="filter-controls">
+                <div class="search-wrap">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input id="au-search" class="input input-search" type="search" placeholder="Cari SKU lama, SKU baru, nama produk..." />
+                </div>
+                <select id="au-folder" class="select">
+                  <option value="">Semua Folder</option>
+                  <option value="1">Folder 1</option>
+                  <option value="2">Folder 2</option>
+                  <option value="3">Folder 3</option>
+                  <option value="4">Folder 4</option>
+                </select>
+                <select id="au-master-state" class="select">
+                  <option value="">Semua Status Master</option>
+                  <option value="matched">Ada SKU Baru (Match Master)</option>
+                  <option value="unmatched">Belum di Master (SKU Baru Kosong)</option>
+                  <option value="exact-sku">Match SKU Persis</option>
+                  <option value="sku-base-variant">Match Varian SKU</option>
+                  <option value="unique-name">Match Nama &amp; Spesifikasi</option>
+                </select>
+                <select id="au-price-state" class="select">
+                  <option value="">Semua Status Harga</option>
+                  <option value="has-any">Ada Harga (R1/R2/Ecer/Online)</option>
+                  <option value="has-r1">Ada R1</option>
+                  <option value="has-r2">Ada R2</option>
+                  <option value="has-ecer">Ada Ecer</option>
+                  <option value="has-online">Ada Online</option>
+                  <option value="no-price">Tanpa Harga</option>
+                </select>
+              </div>
+              <div class="filter-actions">
+                <button id="au-reset-cols" class="btn-reset-col hidden" type="button">Reset Filter Kolom</button>
+                <button id="au-export-csv" class="btn-secondary" type="button">Export CSV</button>
+              </div>
+            </div>
+
+            <div id="au-scroll" class="table-scroll">
+              <table>
+                <thead id="au-head"></thead>
+                <tbody id="au-body"></tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <div id="au-page-info">0 baris</div>
+              <div class="pager">
+                <button id="au-first" class="btn-page" title="Halaman Pertama">&laquo;</button>
+                <button id="au-prev" class="btn-page">Sebelumnya</button>
+                <span id="au-page-label" class="page-label">Hal 1 / 1</span>
+                <button id="au-next" class="btn-page">Berikutnya</button>
+                <button id="au-last" class="btn-page" title="Halaman Terakhir">&raquo;</button>
+              </div>
+              <div id="au-col-info">250 / hal</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- AUDIT RAW REFERENCE DRAWER -->
+  <aside id="audit-drawer" class="audit-drawer hidden" aria-label="Referensi Data Raw">
+    <div class="drawer-head">
+      <div class="drawer-title-group">
+        <div id="drawer-title" class="drawer-title">Referensi Data Raw</div>
+        <div id="drawer-meta" class="drawer-meta"></div>
+      </div>
+      <div class="drawer-actions">
+        <button id="drawer-reset-cols" class="btn-reset-col hidden" style="height:30px;font-size:11.5px;" type="button">Reset Filter</button>
+        <button id="drawer-export-csv" class="btn-secondary compact" type="button">Export CSV</button>
+        <button id="drawer-export-xlsx" class="btn-secondary compact" type="button">Export XLSX</button>
+        <button id="drawer-close" class="btn-secondary compact" type="button">Tutup (Esc)</button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <table>
+        <thead id="drawer-thead"></thead>
+        <tbody id="drawer-tbody"></tbody>
+      </table>
+    </div>
+  </aside>
+
+  <!-- EXCEL-STYLE HEADER SORT & FILTER POPOVER -->
+  <div id="xl-popover" class="xl-popover hidden" role="dialog" aria-label="Urutkan dan Filter Kolom">
+    <div class="xl-pop-head">
+      <span id="xl-pop-title" class="xl-pop-title">Kolom</span>
+      <button id="xl-pop-close" class="xl-pop-close" type="button" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="xl-sort-group">
+      <button id="xl-sort-asc" class="xl-sort-item" type="button">
+        <span id="xl-sort-asc-label">Urutkan A &rarr; Z</span>
+        <span id="xl-sort-asc-mark"></span>
+      </button>
+      <button id="xl-sort-desc" class="xl-sort-item" type="button">
+        <span id="xl-sort-desc-label">Urutkan Z &rarr; A</span>
+        <span id="xl-sort-desc-mark"></span>
+      </button>
+    </div>
+    <div class="xl-search-box">
+      <svg class="xl-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input id="xl-search-input" class="xl-search-input" type="search" placeholder="Cari nilai di kolom ini..." />
+    </div>
+    <label class="xl-select-all">
+      <span class="xl-val-left">
+        <input id="xl-check-all" type="checkbox" checked />
+        <span id="xl-check-all-label">Pilih Semua</span>
+      </span>
+      <span id="xl-val-summary" class="xl-val-cnt"></span>
+    </label>
+    <div id="xl-val-list" class="xl-val-list"></div>
+    <div id="xl-trunc-note" class="xl-trunc-note hidden"></div>
+    <div class="xl-pop-foot">
+      <button id="xl-btn-clear" class="xl-btn-clear" type="button">Reset Kolom</button>
+      <button id="xl-btn-apply" class="xl-btn-apply" type="button">Terapkan</button>
+    </div>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 250;
+    const BLANK_VAL = '__EMPTY__';
+    const MAX_FILTER_RENDER = 250;
+
+    const MENU_TITLES = {
+      'home': 'Home',
+      'update-harga': 'Data Update Harga',
+      'normalisasi-1': 'Normalisasi Tahap 1',
+      'normalisasi-2': 'Normalisasi Tahap 2',
+      'audit': 'Audit',
+    };
+
+    const state = {
+      mainTab: 'home',
+
+      uhSubTab: 'latest',
+      uhSearch: '',
+      uhFolder: '',
+      uhSkuState: '',
+      uhAnomalyType: '',
+      uhPage: 1,
+      uhTotalPages: 1,
+
+      s1SubTab: 'raw',
+      s1Search: '',
+      s1Folder: '',
+      s1SkuState: '',
+      s1PriceState: '',
+      s1Page: 1,
+      s1TotalPages: 1,
+
+      s2SubTab: 'latest',
+      s2Search: '',
+      s2Folder: '',
+      s2MasterState: '',
+      s2PriceState: '',
+      s2Page: 1,
+      s2TotalPages: 1,
+
+      auSubTab: 'latest',
+      auSearch: '',
+      auFolder: '',
+      auMasterState: '',
+      auPriceState: '',
+      auPage: 1,
+      auTotalPages: 1,
+      auCurrentSlice: [],
+      auSelectedRowKey: null,
+
+      drawerPrimaryRow: null,
+      drawerRefs: [],
+
+      renderToken: 0,
+      debounceTimer: null,
+      meta: null,
+      latest: null,
+      raw: null,
+      anomalies: null,
+      stage1_raw: null,
+      stage1_latest: null,
+      stage2_raw: null,
+      stage2_latest: null,
+
+      rawIndexBuilt: false,
+      rawBySku: null,
+      rawByName: null,
+
+      tableView: new Map(),
+      activeContexts: new Map(),
+      popover: null,
+    };
+
+    const els = {
+      sidebar: document.getElementById('sidebar'),
+      sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+      menuToggle: document.getElementById('menu-toggle'),
+      sidebarFoot: document.getElementById('sidebar-foot'),
+      navItems: document.querySelectorAll('.nav-item[data-main]'),
+      navCntRaw: document.getElementById('nav-cnt-raw'),
+      navCntS1: document.getElementById('nav-cnt-s1'),
+      navCntS2: document.getElementById('nav-cnt-s2'),
+      navCntAu: document.getElementById('nav-cnt-au'),
+
+      breadcrumbHome: document.getElementById('breadcrumb-home'),
+      breadcrumbCurrent: document.getElementById('breadcrumb-current'),
+      topActionBtn: document.getElementById('btn-top-action'),
+
+      panels: {
+        'home': document.getElementById('panel-home'),
+        'update-harga': document.getElementById('panel-update-harga'),
+        'normalisasi-1': document.getElementById('panel-normalisasi-1'),
+        'normalisasi-2': document.getElementById('panel-normalisasi-2'),
+        'audit': document.getElementById('panel-audit'),
+      },
+
+      homeSubtitle: document.getElementById('home-subtitle'),
+      kpiCardProducts: document.getElementById('kpi-card-products'),
+      kpiProductsVal: document.getElementById('kpi-products-val'),
+      kpiProductsSub: document.getElementById('kpi-products-sub'),
+      kpiCardMaster: document.getElementById('kpi-card-master'),
+      kpiMasterVal: document.getElementById('kpi-master-val'),
+      kpiMasterSub: document.getElementById('kpi-master-sub'),
+      kpiCardPrices: document.getElementById('kpi-card-prices'),
+      kpiPricesVal: document.getElementById('kpi-prices-val'),
+      kpiPricesSub: document.getElementById('kpi-prices-sub'),
+      kpiCardAnomalies: document.getElementById('kpi-card-anomalies'),
+      kpiAnomaliesVal: document.getElementById('kpi-anomalies-val'),
+      kpiAnomaliesSub: document.getElementById('kpi-anomalies-sub'),
+      homeStageList: document.getElementById('home-stage-list'),
+      homeMasterMeta: document.getElementById('home-master-meta'),
+      homeMasterList: document.getElementById('home-master-list'),
+      homeFolderList: document.getElementById('home-folder-list'),
+      homeTierList: document.getElementById('home-tier-list'),
+      homeAnomalyMeta: document.getElementById('home-anomaly-meta'),
+      homeAnomalyList: document.getElementById('home-anomaly-list'),
+
+      uhSubTabs: document.querySelectorAll('[data-uh-sub]'),
+      s1SubTabs: document.querySelectorAll('[data-s1-sub]'),
+      s2SubTabs: document.querySelectorAll('[data-s2-sub]'),
+      auSubTabs: document.querySelectorAll('[data-au-sub]'),
+
+      statsLine: document.getElementById('stats-line'),
+      search: document.getElementById('search-input'),
+      folder: document.getElementById('filter-folder'),
+      skuState: document.getElementById('filter-sku-state'),
+      anomalyType: document.getElementById('filter-anomaly-type'),
+      uhResetCols: document.getElementById('uh-reset-cols'),
+      uhExportCsv: document.getElementById('uh-export-csv'),
+      uhScroll: document.getElementById('uh-scroll'),
+      thead: document.getElementById('table-head'),
+      tbody: document.getElementById('table-body'),
+      pageInfo: document.getElementById('page-info'),
+      colInfo: document.getElementById('col-info'),
+      uhFirst: document.getElementById('uh-first'),
+      uhPrev: document.getElementById('uh-prev'),
+      uhPageLabel: document.getElementById('uh-page-label'),
+      uhNext: document.getElementById('uh-next'),
+      uhLast: document.getElementById('uh-last'),
+
+      s1StatsLine: document.getElementById('s1-stats-line'),
+      s1Search: document.getElementById('s1-search'),
+      s1Folder: document.getElementById('s1-folder'),
+      s1SkuState: document.getElementById('s1-sku-state'),
+      s1PriceState: document.getElementById('s1-price-state'),
+      s1ResetCols: document.getElementById('s1-reset-cols'),
+      s1ExportCsv: document.getElementById('s1-export-csv'),
+      s1Scroll: document.getElementById('s1-scroll'),
+      s1Head: document.getElementById('s1-head'),
+      s1Body: document.getElementById('s1-body'),
+      s1PageInfo: document.getElementById('s1-page-info'),
+      s1ColInfo: document.getElementById('s1-col-info'),
+      s1First: document.getElementById('s1-first'),
+      s1Prev: document.getElementById('s1-prev'),
+      s1PageLabel: document.getElementById('s1-page-label'),
+      s1Next: document.getElementById('s1-next'),
+      s1Last: document.getElementById('s1-last'),
+
+      s2StatsLine: document.getElementById('s2-stats-line'),
+      s2Search: document.getElementById('s2-search'),
+      s2Folder: document.getElementById('s2-folder'),
+      s2MasterState: document.getElementById('s2-master-state'),
+      s2PriceState: document.getElementById('s2-price-state'),
+      s2ResetCols: document.getElementById('s2-reset-cols'),
+      s2ExportCsv: document.getElementById('s2-export-csv'),
+      s2Scroll: document.getElementById('s2-scroll'),
+      s2Head: document.getElementById('s2-head'),
+      s2Body: document.getElementById('s2-body'),
+      s2PageInfo: document.getElementById('s2-page-info'),
+      s2ColInfo: document.getElementById('s2-col-info'),
+      s2First: document.getElementById('s2-first'),
+      s2Prev: document.getElementById('s2-prev'),
+      s2PageLabel: document.getElementById('s2-page-label'),
+      s2Next: document.getElementById('s2-next'),
+      s2Last: document.getElementById('s2-last'),
+
+      auStatsLine: document.getElementById('au-stats-line'),
+      auSearch: document.getElementById('au-search'),
+      auFolder: document.getElementById('au-folder'),
+      auMasterState: document.getElementById('au-master-state'),
+      auPriceState: document.getElementById('au-price-state'),
+      auResetCols: document.getElementById('au-reset-cols'),
+      auExportCsv: document.getElementById('au-export-csv'),
+      auScroll: document.getElementById('au-scroll'),
+      auHead: document.getElementById('au-head'),
+      auBody: document.getElementById('au-body'),
+      auPageInfo: document.getElementById('au-page-info'),
+      auColInfo: document.getElementById('au-col-info'),
+      auFirst: document.getElementById('au-first'),
+      auPrev: document.getElementById('au-prev'),
+      auPageLabel: document.getElementById('au-page-label'),
+      auNext: document.getElementById('au-next'),
+      auLast: document.getElementById('au-last'),
+
+      auditDrawer: document.getElementById('audit-drawer'),
+      drawerTitle: document.getElementById('drawer-title'),
+      drawerMeta: document.getElementById('drawer-meta'),
+      drawerResetCols: document.getElementById('drawer-reset-cols'),
+      drawerExportCsv: document.getElementById('drawer-export-csv'),
+      drawerExportXlsx: document.getElementById('drawer-export-xlsx'),
+      drawerClose: document.getElementById('drawer-close'),
+      drawerThead: document.getElementById('drawer-thead'),
+      drawerTbody: document.getElementById('drawer-tbody'),
+
+      xlPopover: document.getElementById('xl-popover'),
+      xlPopTitle: document.getElementById('xl-pop-title'),
+      xlPopClose: document.getElementById('xl-pop-close'),
+      xlSortAsc: document.getElementById('xl-sort-asc'),
+      xlSortAscLabel: document.getElementById('xl-sort-asc-label'),
+      xlSortAscMark: document.getElementById('xl-sort-asc-mark'),
+      xlSortDesc: document.getElementById('xl-sort-desc'),
+      xlSortDescLabel: document.getElementById('xl-sort-desc-label'),
+      xlSortDescMark: document.getElementById('xl-sort-desc-mark'),
+      xlSearchInput: document.getElementById('xl-search-input'),
+      xlCheckAll: document.getElementById('xl-check-all'),
+      xlCheckAllLabel: document.getElementById('xl-check-all-label'),
+      xlValSummary: document.getElementById('xl-val-summary'),
+      xlValList: document.getElementById('xl-val-list'),
+      xlTruncNote: document.getElementById('xl-trunc-note'),
+      xlBtnClear: document.getElementById('xl-btn-clear'),
+      xlBtnApply: document.getElementById('xl-btn-apply'),
+    };
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fileUrl(relPath) {
+      return './' + String(relPath || '').split('/').map(encodeURIComponent).join('/');
+    }
+
+    async function ensureLoaded(kind) {
+      if (state[kind]) return state[kind];
+      const res = await fetch(`./data/${kind}.json`);
+      if (!res.ok) throw new Error(`Gagal memuat data/${kind}.json`);
+      state[kind] = await res.json();
+      return state[kind];
+    }
+
+    function ensureRawIndex() {
+      if (state.rawIndexBuilt || !state.raw) return;
+      const bySku = new Map();
+      const byName = new Map();
+      for (const r of state.raw) {
+        if (r.skuLama) {
+          const k = r.skuLama.toUpperCase();
+          if (!bySku.has(k)) bySku.set(k, []);
+          bySku.get(k).push(r);
+        } else {
+          const k = `${(r.namaProduk || '').toUpperCase()}|${(r.satuan || '').toUpperCase()}`;
+          if (!byName.has(k)) byName.set(k, []);
+          byName.get(k).push(r);
+        }
+      }
+      state.rawBySku = bySku;
+      state.rawByName = byName;
+      state.rawIndexBuilt = true;
+    }
+
+    /* ============ NAVIGATION & SHELL ============ */
+
+    function setMobileSidebar(open) {
+      els.sidebar.classList.toggle('open', open);
+      els.sidebarBackdrop.classList.toggle('hidden', !open);
+    }
+
+    function updateTopActionButton() {
+      if (state.mainTab === 'home') {
+        els.topActionBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Buka Audit</span>`;
+      } else {
+        els.topActionBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span>Export XLSX</span>`;
+      }
+    }
+
+    function navigateTo(tab, opts = {}) {
+      state.mainTab = tab;
+      els.navItems.forEach((b) => b.classList.toggle('active', b.dataset.main === tab));
+      Object.entries(els.panels).forEach(([k, el]) => el.classList.toggle('hidden', k !== tab));
+      els.breadcrumbCurrent.textContent = MENU_TITLES[tab] || tab;
+      updateTopActionButton();
+      setMobileSidebar(false);
+
+      if (tab === 'update-harga') {
+        if (opts.subTab) {
+          state.uhSubTab = opts.subTab;
+          els.uhSubTabs.forEach((b) => b.classList.toggle('active', b.dataset.uhSub === opts.subTab));
+        }
+        if (opts.folder !== undefined) {
+          state.uhFolder = opts.folder;
+          els.folder.value = opts.folder;
+        }
+        if (opts.anomalyType !== undefined) {
+          state.uhAnomalyType = opts.anomalyType;
+          els.anomalyType.value = opts.anomalyType;
+        }
+        state.uhPage = 1;
+      } else if (tab === 'normalisasi-1') {
+        if (opts.subTab) {
+          state.s1SubTab = opts.subTab;
+          els.s1SubTabs.forEach((b) => b.classList.toggle('active', b.dataset.s1Sub === opts.subTab));
+        }
+        if (opts.priceState !== undefined) {
+          state.s1PriceState = opts.priceState;
+          els.s1PriceState.value = opts.priceState;
+        }
+        state.s1Page = 1;
+      } else if (tab === 'normalisasi-2') {
+        if (opts.subTab) {
+          state.s2SubTab = opts.subTab;
+          els.s2SubTabs.forEach((b) => b.classList.toggle('active', b.dataset.s2Sub === opts.subTab));
+        }
+        if (opts.masterState !== undefined) {
+          state.s2MasterState = opts.masterState;
+          els.s2MasterState.value = opts.masterState;
+        }
+        state.s2Page = 1;
+      }
+
+      renderActiveTab();
+    }
+
+    function updateSidebarMeta(meta) {
+      if (!meta?.stats) return;
+      const s = meta.stats;
+      els.navCntRaw.textContent = s.totalLatestItems.toLocaleString('id-ID');
+      els.navCntS1.textContent = s.totalStage1Latest.toLocaleString('id-ID');
+      els.navCntS2.textContent = s.totalStage2LatestMatched.toLocaleString('id-ID');
+      els.navCntAu.textContent = s.totalLatestItems.toLocaleString('id-ID');
+      els.sidebarFoot.textContent = `${s.totalFiles} File · ${s.totalMasterItems.toLocaleString('id-ID')} Master SKU`;
+    }
+
+    /* ============ HOME RENDERER ============ */
+
+    async function renderHome() {
+      const token = ++state.renderToken;
+      closeExcelPopover();
+
+      await Promise.all([
+        ensureLoaded('meta'),
+        ensureLoaded('stage1_latest'),
+        ensureLoaded('stage2_latest'),
+      ]);
+      if (state.renderToken !== token) return;
+
+      const meta = state.meta;
+      const s = meta.stats;
+      updateSidebarMeta(meta);
+
+      const s1 = state.stage1_latest || [];
+      const s2 = state.stage2_latest || [];
+
+      const matchCounts = {
+        'exact-sku': 0,
+        'sku-dash-norm': 0,
+        'sku-base-variant': 0,
+        'unique-name': 0,
+        'unmatched': 0,
+      };
+      for (const r of s2) {
+        if (matchCounts[r.matchType] !== undefined) matchCounts[r.matchType]++;
+        else if (r.skuBaru) matchCounts['unique-name']++;
+        else matchCounts['unmatched']++;
+      }
+
+      const tierCounts = { r1: 0, r2: 0, ecer: 0, online: 0, none: 0 };
+      for (const r of s1) {
+        if (r.r1) tierCounts.r1++;
+        if (r.r2) tierCounts.r2++;
+        if (r.ecer) tierCounts.ecer++;
+        if (r.online) tierCounts.online++;
+        if (!r.r1 && !r.r2 && !r.ecer && !r.online) tierCounts.none++;
+      }
+
+      const matchPct = s.totalLatestItems ? Math.round((s.totalStage2LatestMatched / s.totalLatestItems) * 1000) / 10 : 0;
+      const onlinePct = s.totalLatestItems ? Math.round((tierCounts.online / s.totalLatestItems) * 1000) / 10 : 0;
+
+      els.homeSubtitle.textContent =
+        `${s.totalFiles} File Update Harga · ${s.totalMasterItems.toLocaleString('id-ID')} Master Accurate · ${s.totalLatestItems.toLocaleString('id-ID')} Produk Unik`;
+
+      els.kpiProductsVal.textContent = s.totalLatestItems.toLocaleString('id-ID');
+      els.kpiProductsSub.textContent = `${s.totalRawRows.toLocaleString('id-ID')} total baris mentah`;
+
+      els.kpiMasterVal.textContent = s.totalStage2LatestMatched.toLocaleString('id-ID');
+      els.kpiMasterSub.textContent = `${matchPct.toLocaleString('id-ID')}% dari produk terupdate`;
+
+      els.kpiPricesVal.textContent = s.totalPriceColumns.toLocaleString('id-ID');
+      els.kpiPricesSub.textContent = `Dari ${s.totalRawPriceColumns.toLocaleString('id-ID')} header sumber`;
+
+      els.kpiAnomaliesVal.textContent = s.totalAnomalies.toLocaleString('id-ID');
+      els.kpiAnomaliesSub.textContent = `${Object.keys(meta.anomalySummary || {}).length} tipe anomali tercatat`;
+
+      // Stage pipeline cards (all clickable to enter menu)
+      const stages = [
+        {
+          idx: '01.',
+          tab: 'update-harga',
+          name: 'Data Update Harga',
+          stat: `${s.totalRawRows.toLocaleString('id-ID')} baris · ${s.totalPriceColumns} kolom harga`,
+          pct: 100,
+          cls: '',
+        },
+        {
+          idx: '02.',
+          tab: 'normalisasi-1',
+          name: 'Normalisasi Tahap 1',
+          stat: `${tierCounts.online.toLocaleString('id-ID')} Online · ${tierCounts.ecer.toLocaleString('id-ID')} Ecer · ${tierCounts.r1.toLocaleString('id-ID')} R1`,
+          pct: onlinePct,
+          cls: 'blue',
+        },
+        {
+          idx: '03.',
+          tab: 'normalisasi-2',
+          name: 'Normalisasi Tahap 2',
+          stat: `${s.totalStage2LatestMatched.toLocaleString('id-ID')} match Master · ${(s.totalLatestItems - s.totalStage2LatestMatched).toLocaleString('id-ID')} belum match`,
+          pct: matchPct,
+          cls: 'green',
+        },
+        {
+          idx: '04.',
+          tab: 'audit',
+          name: 'Audit & Penelusuran Raw',
+          stat: `${s.totalLatestItems.toLocaleString('id-ID')} produk · referensi ke ${s.totalRawRows.toLocaleString('id-ID')} baris sumber`,
+          pct: 100,
+          cls: '',
+        },
+      ];
+
+      els.homeStageList.innerHTML = stages.map((st) => `
+        <button class="stage-row" type="button" data-go-tab="${st.tab}">
+          <span class="stage-idx">${st.idx}</span>
+          <div class="stage-main">
+            <div class="stage-top">
+              <span class="stage-name">${esc(st.name)}</span>
+              <span class="stage-stat">${esc(st.stat)}</span>
+            </div>
+            <div class="stage-track">
+              <div class="stage-fill ${st.cls}" style="width:${Math.min(100, Math.max(4, st.pct))}%"></div>
+            </div>
+          </div>
+          <span class="stage-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+      `).join('');
+
+      // Master match breakdown
+      els.homeMasterMeta.textContent = `${s.totalStage2LatestMatched.toLocaleString('id-ID')} / ${s.totalLatestItems.toLocaleString('id-ID')} match`;
+      const masterRows = [
+        { label: 'Match SKU Persis', val: matchCounts['exact-sku'], cls: 'ok', state: 'exact-sku' },
+        { label: 'Match Nama & Spesifikasi', val: matchCounts['unique-name'], cls: 'ok', state: 'unique-name' },
+        { label: 'Match Varian SKU', val: matchCounts['sku-base-variant'] + matchCounts['sku-dash-norm'], cls: 'blue', state: 'sku-base-variant' },
+        { label: 'Belum Ada di Master (SKU Baru Kosong)', val: matchCounts['unmatched'], cls: 'warn', state: 'unmatched' },
+      ];
+
+      els.homeMasterList.innerHTML = masterRows.map((m) => {
+        const pct = s.totalLatestItems ? Math.round((m.val / s.totalLatestItems) * 1000) / 10 : 0;
+        return `<button class="metric-row" type="button" data-go-master="${m.state}">
+          <span class="metric-row-label">${esc(m.label)}</span>
+          <span class="metric-row-val">${m.val.toLocaleString('id-ID')} (${pct}%)</span>
+          <div class="metric-bar-wrap"><div class="metric-bar-fill ${m.cls}" style="width:${pct}%"></div></div>
+        </button>`;
+      }).join('');
+
+      // Folder breakdown
+      const folderStats = { '1': { files: 0, rows: 0 }, '2': { files: 0, rows: 0 }, '3': { files: 0, rows: 0 }, '4': { files: 0, rows: 0 } };
+      for (const fi of (meta.fileInventory || [])) {
+        const m = String(fi.file || '').match(/^Update Harga\/([1-4])\//);
+        if (m) {
+          folderStats[m[1]].files++;
+          folderStats[m[1]].rows += Number(fi.rowsExtracted || 0);
+        }
+      }
+      els.homeFolderList.innerHTML = ['1', '2', '3', '4'].map((f) => {
+        const fs = folderStats[f];
+        const pct = s.totalRawRows ? Math.round((fs.rows / s.totalRawRows) * 1000) / 10 : 0;
+        return `<button class="metric-row" type="button" data-go-folder="${f}">
+          <span class="metric-row-label">Folder ${f} (${fs.files} file)</span>
+          <span class="metric-row-val">${fs.rows.toLocaleString('id-ID')} baris</span>
+          <div class="metric-bar-wrap"><div class="metric-bar-fill" style="width:${pct}%"></div></div>
+        </button>`;
+      }).join('');
+
+      // Stage 1 price tiers
+      const tierRows = [
+        { label: 'Online (Onlineshop Tertinggi)', val: tierCounts.online, state: 'has-online', cls: 'blue' },
+        { label: 'Ecer (Offline / Retail)', val: tierCounts.ecer, state: 'has-ecer', cls: 'blue' },
+        { label: 'R1 (Reseller Bottom)', val: tierCounts.r1, state: 'has-r1', cls: 'ok' },
+        { label: 'R2 (Reseller Tertinggi)', val: tierCounts.r2, state: 'has-r2', cls: 'ok' },
+        { label: 'Tanpa Harga', val: tierCounts.none, state: 'no-price', cls: 'warn' },
+      ];
+      els.homeTierList.innerHTML = tierRows.map((t) => {
+        const pct = s.totalLatestItems ? Math.round((t.val / s.totalLatestItems) * 1000) / 10 : 0;
+        return `<button class="metric-row" type="button" data-go-tier="${t.state}">
+          <span class="metric-row-label">${esc(t.label)}</span>
+          <span class="metric-row-val">${t.val.toLocaleString('id-ID')} (${pct}%)</span>
+          <div class="metric-bar-wrap"><div class="metric-bar-fill ${t.cls}" style="width:${pct}%"></div></div>
+        </button>`;
+      }).join('');
+
+      // Top anomalies
+      const anomalyEntries = Object.entries(meta.anomalySummary || {}).sort((a, b) => b[1] - a[1]);
+      const maxAnom = anomalyEntries[0]?.[1] || 1;
+      els.homeAnomalyMeta.textContent = `${s.totalAnomalies.toLocaleString('id-ID')} total`;
+      els.homeAnomalyList.innerHTML = anomalyEntries.slice(0, 5).map(([type, cnt]) => {
+        const pct = Math.round((cnt / maxAnom) * 100);
+        return `<button class="metric-row" type="button" data-go-anomaly="${esc(type)}">
+          <span class="metric-row-label">${esc(type)}</span>
+          <span class="metric-row-val">${cnt.toLocaleString('id-ID')}</span>
+          <div class="metric-bar-wrap"><div class="metric-bar-fill warn" style="width:${pct}%"></div></div>
+        </button>`;
+      }).join('');
+    }
+
+    /* ============ PARSERS & SORT COMPARATORS ============ */
+
+    const ID_MONTHS = {
+      jan: 1, januari: 1,
+      feb: 2, februari: 2,
+      mar: 3, maret: 3,
+      apr: 4, april: 4,
+      mei: 5,
+      jun: 6, juni: 6,
+      jul: 7, juli: 7,
+      agu: 8, agst: 8, agust: 8, agustus: 8, aug: 8,
+      sep: 9, sept: 9, september: 9,
+      okt: 10, oktober: 10, oct: 10,
+      nov: 11, november: 11, nop: 11,
+      des: 12, desember: 12, dec: 12,
+    };
+
+    function parsePriceNum(val) {
+      const s = String(val ?? '').trim();
+      if (!s || s === '-') return null;
+      const m = s.match(/^(?:Rp\.?\s*)?(\d+(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/i);
+      if (!m) return null;
+      const intPart = m[1].replace(/\./g, '');
+      const decPart = m[2] ? `.${m[2]}` : '';
+      const n = Number(intPart + decPart);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function parseDateKey(val) {
+      const s = String(val ?? '').trim();
+      if (!s || s === '-') return null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const slash = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+      if (slash) {
+        const d = slash[1].padStart(2, '0');
+        const mo = slash[2].padStart(2, '0');
+        const yr = slash[3].length === 2 ? `20${slash[3]}` : slash[3];
+        return `${yr}-${mo}-${d}`;
+      }
+      const txt = s.toLowerCase().match(/^(\d{1,2})\s+([a-z]+)(?:\s+(\d{2,4}))?/);
+      if (txt && ID_MONTHS[txt[2]]) {
+        const d = txt[1].padStart(2, '0');
+        const mo = String(ID_MONTHS[txt[2]]).padStart(2, '0');
+        const yrRaw = txt[3] || '2026';
+        const yr = yrRaw.length === 2 ? `20${yrRaw}` : yrRaw;
+        return `${yr}-${mo}-${d}`;
+      }
+      return null;
+    }
+
+    function getColFilterKey(col, row) {
+      const raw = String(col.getValue(row) ?? '').trim();
+      return raw === '' ? BLANK_VAL : raw;
+    }
+
+    function compareColumnValues(col, aRow, bRow, dir) {
+      const sign = dir === 'desc' ? -1 : 1;
+      const aRaw = String(col.getValue(aRow) ?? '').trim();
+      const bRaw = String(col.getValue(bRow) ?? '').trim();
+
+      const aEmpty = aRaw === '';
+      const bEmpty = bRaw === '';
+      if (aEmpty && bEmpty) return 0;
+      if (aEmpty) return 1;
+      if (bEmpty) return -1;
+
+      if (col.type === 'int') {
+        const aNum = Number(aRaw);
+        const bNum = Number(bRaw);
+        if (Number.isFinite(aNum) && Number.isFinite(bNum) && aNum !== bNum) {
+          return (aNum - bNum) * sign;
+        }
+      }
+
+      if (col.type === 'price') {
+        const aNum = parsePriceNum(aRaw);
+        const bNum = parsePriceNum(bRaw);
+        if (aNum !== null && bNum !== null) {
+          if (aNum !== bNum) return (aNum - bNum) * sign;
+          return 0;
+        }
+        if (aNum !== null) return -1;
+        if (bNum !== null) return 1;
+      }
+
+      if (col.type === 'date') {
+        const aDate = parseDateKey(aRaw);
+        const bDate = parseDateKey(bRaw);
+        if (aDate && bDate) {
+          const cmp = aDate.localeCompare(bDate);
+          if (cmp !== 0) return cmp * sign;
+        } else if (aDate) return -1;
+        else if (bDate) return 1;
+      }
+
+      return aRaw.localeCompare(bRaw, 'id', { numeric: true, sensitivity: 'base' }) * sign;
+    }
+
+    function compareUniqueKeys(col, keyA, keyB) {
+      if (keyA === BLANK_VAL && keyB === BLANK_VAL) return 0;
+      if (keyA === BLANK_VAL) return 1;
+      if (keyB === BLANK_VAL) return -1;
+      return compareColumnValues({ ...col, getValue: (x) => x }, keyA, keyB, 'asc');
+    }
+
+    /* ============ TABLE VIEW ENGINE (EXCEL FILTER & SORT) ============ */
+
+    function getTableView(tableKey) {
+      if (!state.tableView.has(tableKey)) {
+        state.tableView.set(tableKey, { filters: new Map(), sort: null });
+      }
+      return state.tableView.get(tableKey);
+    }
+
+    function applyExcelFiltersAndSort(tableKey, baseRows, columns, excludeColKey = null) {
+      const tv = getTableView(tableKey);
+      const colByKey = new Map(columns.map((c) => [c.key, c]));
+
+      let result = baseRows;
+      if (tv.filters.size > 0) {
+        const activeFilters = [];
+        for (const [cKey, allowedSet] of tv.filters.entries()) {
+          if (cKey === excludeColKey) continue;
+          const col = colByKey.get(cKey);
+          if (col) activeFilters.push({ col, allowedSet });
+        }
+        if (activeFilters.length > 0) {
+          result = baseRows.filter((row) => {
+            for (const f of activeFilters) {
+              if (!f.allowedSet.has(getColFilterKey(f.col, row))) return false;
+            }
+            return true;
+          });
+        }
+      }
+
+      if (!excludeColKey && tv.sort) {
+        const sortCol = colByKey.get(tv.sort.colKey);
+        if (sortCol) {
+          const dir = tv.sort.dir;
+          result = [...result].sort((a, b) => compareColumnValues(sortCol, a, b, dir));
+        }
+      }
+
+      return result;
+    }
+
+    function hasActiveTableModifiers(tableKey) {
+      const tv = getTableView(tableKey);
+      return tv.filters.size > 0 || tv.sort !== null;
+    }
+
+    function renderExcelThead(theadEl, tableKey, columns) {
+      const tv = getTableView(tableKey);
+      const filterIconSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>`;
+
+      theadEl.innerHTML = `<tr>${columns.map((col) => {
+        const isSorted = tv.sort?.colKey === col.key;
+        const isFiltered = tv.filters.has(col.key);
+        const arrow = isSorted ? (tv.sort.dir === 'asc' ? '&#8593;' : '&#8595;') : '';
+        return `<th class="${col.type === 'int' || col.type === 'price' ? 'num' : ''} ${isSorted || isFiltered ? 'th-active' : ''}" data-table="${esc(tableKey)}" data-col="${esc(col.key)}">
+          <div class="th-inner">
+            <button type="button" class="th-sort-btn" data-action="sort" title="Urutkan ${esc(col.label)}">
+              <span>${esc(col.label)}</span>
+              ${arrow ? `<span class="sort-arrow">${arrow}</span>` : ''}
+            </button>
+            <button type="button" class="th-filter-btn ${isFiltered ? 'filtered' : ''}" data-action="filter" aria-label="Filter ${esc(col.label)}" title="Urutkan & Filter ${esc(col.label)}">
+              ${filterIconSvg}
+            </button>
+          </div>
+        </th>`;
+      }).join('')}</tr>`;
+    }
+
+    function wireExcelThead(theadEl) {
+      if (theadEl.dataset.xlWired) return;
+      theadEl.dataset.xlWired = '1';
+      theadEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const th = btn.closest('th[data-table][data-col]');
+        if (!th) return;
+        const tableKey = th.dataset.table;
+        const colKey = th.dataset.col;
+        const ctx = state.activeContexts.get(tableKey);
+        if (!ctx) return;
+
+        if (btn.dataset.action === 'sort') {
+          const tv = getTableView(tableKey);
+          if (tv.sort?.colKey !== colKey) {
+            tv.sort = { colKey, dir: 'asc' };
+          } else if (tv.sort.dir === 'asc') {
+            tv.sort = { colKey, dir: 'desc' };
+          } else {
+            tv.sort = null;
+          }
+          ctx.resetPage?.();
+          ctx.rerender();
+        } else if (btn.dataset.action === 'filter') {
+          e.stopPropagation();
+          if (state.popover && state.popover.tableKey === tableKey && state.popover.colKey === colKey) {
+            closeExcelPopover();
+          } else {
+            openExcelPopover(tableKey, colKey, btn);
+          }
+        }
+      });
+    }
+
+    function closeExcelPopover() {
+      state.popover = null;
+      els.xlPopover.classList.add('hidden');
+      document.querySelectorAll('.th-filter-btn.open').forEach((b) => b.classList.remove('open'));
+    }
+
+    function renderPopoverChecklist() {
+      const pop = state.popover;
+      if (!pop) return;
+      const q = pop.search.trim().toLowerCase();
+      const matched = q
+        ? pop.allKeys.filter((k) => {
+            const label = k === BLANK_VAL ? '(kosong)' : k.toLowerCase();
+            return label.includes(q);
+          })
+        : pop.allKeys;
+
+      pop.currentMatched = matched;
+
+      let checkedCount = 0;
+      for (const k of matched) {
+        if (pop.draftSelected.has(k)) checkedCount++;
+      }
+      els.xlCheckAll.checked = matched.length > 0 && checkedCount === matched.length;
+      els.xlCheckAll.indeterminate = checkedCount > 0 && checkedCount < matched.length;
+      els.xlCheckAllLabel.textContent = q ? 'Pilih Semua hasil pencarian' : 'Pilih Semua';
+      els.xlValSummary.textContent = `${checkedCount.toLocaleString('id-ID')}/${matched.length.toLocaleString('id-ID')}`;
+
+      const visible = matched.slice(0, MAX_FILTER_RENDER);
+      if (!visible.length) {
+        els.xlValList.innerHTML = '<div style="padding:14px 8px;text-align:center;color:#64748b;font-size:12px;">Tidak ada nilai yang cocok.</div>';
+      } else {
+        els.xlValList.innerHTML = visible.map((k) => {
+          const isBlank = k === BLANK_VAL;
+          const label = isBlank ? '(Kosong)' : k;
+          const cnt = pop.counts.get(k) || 0;
+          const checked = pop.draftSelected.has(k) ? 'checked' : '';
+          return `<label class="xl-val-item">
+            <span class="xl-val-left">
+              <input type="checkbox" data-val-key="${esc(k)}" ${checked} />
+              <span class="xl-val-text ${isBlank ? 'blank' : ''}" title="${esc(label)}">${esc(label)}</span>
+            </span>
+            <span class="xl-val-cnt">${cnt.toLocaleString('id-ID')}</span>
+          </label>`;
+        }).join('');
+      }
+
+      if (matched.length > MAX_FILTER_RENDER) {
+        els.xlTruncNote.classList.remove('hidden');
+        els.xlTruncNote.textContent = `Menampilkan ${MAX_FILTER_RENDER} dari ${matched.length.toLocaleString('id-ID')} nilai. Ketik di pencarian untuk menyaring lebih spesifik.`;
+      } else {
+        els.xlTruncNote.classList.add('hidden');
+      }
+    }
+
+    function openExcelPopover(tableKey, colKey, anchorEl) {
+      const ctx = state.activeContexts.get(tableKey);
+      if (!ctx) return;
+      const col = ctx.columns.find((c) => c.key === colKey);
+      if (!col) return;
+
+      closeExcelPopover();
+      anchorEl.classList.add('open');
+
+      const tv = getTableView(tableKey);
+      const availableRows = applyExcelFiltersAndSort(tableKey, ctx.baseRows, ctx.columns, colKey);
+      const counts = new Map();
+      for (const r of availableRows) {
+        const k = getColFilterKey(col, r);
+        counts.set(k, (counts.get(k) || 0) + 1);
+      }
+
+      const allKeys = [...counts.keys()].sort((a, b) => compareUniqueKeys(col, a, b));
+      const existingSet = tv.filters.get(colKey);
+      const draftSelected = new Set();
+      if (existingSet) {
+        for (const k of allKeys) {
+          if (existingSet.has(k)) draftSelected.add(k);
+        }
+      } else {
+        for (const k of allKeys) draftSelected.add(k);
+      }
+
+      state.popover = {
+        tableKey,
+        colKey,
+        col,
+        allKeys,
+        counts,
+        draftSelected,
+        search: '',
+        currentMatched: allKeys,
+      };
+
+      els.xlPopTitle.textContent = col.label;
+      els.xlSearchInput.value = '';
+
+      const isNumeric = col.type === 'int' || col.type === 'price';
+      const isDate = col.type === 'date';
+      els.xlSortAscLabel.textContent = isNumeric
+        ? 'Urutkan Terkecil \u2192 Terbesar'
+        : isDate
+          ? 'Urutkan Terlama \u2192 Terbaru'
+          : 'Urutkan A \u2192 Z';
+      els.xlSortDescLabel.textContent = isNumeric
+        ? 'Urutkan Terbesar \u2192 Terkecil'
+        : isDate
+          ? 'Urutkan Terbaru \u2192 Terlama'
+          : 'Urutkan Z \u2192 A';
+
+      const sortAscActive = tv.sort?.colKey === colKey && tv.sort?.dir === 'asc';
+      const sortDescActive = tv.sort?.colKey === colKey && tv.sort?.dir === 'desc';
+      els.xlSortAsc.classList.toggle('active', sortAscActive);
+      els.xlSortDesc.classList.toggle('active', sortDescActive);
+      els.xlSortAscMark.textContent = sortAscActive ? '\u2713' : '';
+      els.xlSortDescMark.textContent = sortDescActive ? '\u2713' : '';
+
+      renderPopoverChecklist();
+
+      els.xlPopover.classList.remove('hidden');
+      const rect = anchorEl.getBoundingClientRect();
+      const popW = els.xlPopover.offsetWidth || 288;
+      const popH = els.xlPopover.offsetHeight || 390;
+
+      let left = rect.right - popW;
+      if (left < 12) left = Math.max(12, rect.left);
+      if (left + popW > window.innerWidth - 12) left = Math.max(12, window.innerWidth - popW - 12);
+
+      let top = rect.bottom + 6;
+      if (top + popH > window.innerHeight - 12) {
+        const above = rect.top - popH - 6;
+        top = above >= 12 ? above : Math.max(12, window.innerHeight - popH - 12);
+      }
+
+      els.xlPopover.style.left = `${Math.round(left)}px`;
+      els.xlPopover.style.top = `${Math.round(top)}px`;
+      setTimeout(() => els.xlSearchInput.focus(), 10);
+    }
+
+    function commitPopoverFilter() {
+      const pop = state.popover;
+      if (!pop) return;
+      const tv = getTableView(pop.tableKey);
+      const ctx = state.activeContexts.get(pop.tableKey);
+      if (!ctx) return;
+
+      const hasSearch = pop.search.trim().length > 0;
+      const finalSelected = new Set();
+      if (hasSearch) {
+        for (const k of pop.currentMatched) {
+          if (pop.draftSelected.has(k)) finalSelected.add(k);
+        }
+      } else {
+        for (const k of pop.draftSelected) finalSelected.add(k);
+      }
+
+      if (finalSelected.size >= pop.allKeys.length) {
+        tv.filters.delete(pop.colKey);
+      } else {
+        tv.filters.set(pop.colKey, finalSelected);
+      }
+
+      closeExcelPopover();
+      ctx.resetPage?.();
+      ctx.rerender();
+    }
+
+    /* ============ BUILT-IN PURE JS OOXML (.XLSX) GENERATOR ============ */
+
+    const CRC_TABLE = (() => {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let j = 0; j < 8; j++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    })();
+
+    function crc32Bytes(u8) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < u8.length; i++) {
+        crc = CRC_TABLE[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function sanitizeXml(str) {
+      return String(str ?? '')
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function colRefName(idx0) {
+      let n = idx0 + 1;
+      let s = '';
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        n = Math.floor((n - 1) / 26);
+      }
+      return s;
+    }
+
+    function parseExportNumber(val, colType) {
+      const s = String(val ?? '').trim();
+      if (!s || s === '-') return null;
+      if (colType === 'int' && /^\d+$/.test(s)) {
+        const n = Number(s);
+        return Number.isSafeInteger(n) ? { num: n, style: 4 } : null;
+      }
+      if (colType === 'price') {
+        const m = s.match(/^(?:Rp\.?\s*)?(\d+(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/i);
+        if (!m) return null;
+        const intPart = m[1].replace(/\./g, '');
+        const cents = m[2] ? Number(m[2]) : 0;
+        const num = Number(intPart + (m[2] ? `.${m[2]}` : ''));
+        if (!Number.isFinite(num)) return null;
+        return { num, style: cents > 0 ? 3 : 2 };
+      }
+      return null;
+    }
+
+    async function deflateRawIfSupported(u8) {
+      if (typeof CompressionStream === 'undefined') {
+        return { method: 0, data: u8 };
+      }
+      try {
+        const cs = new CompressionStream('deflate-raw');
+        const writer = cs.writable.getWriter();
+        writer.write(u8);
+        writer.close();
+        const compressedBuf = await new Response(cs.readable).arrayBuffer();
+        return { method: 8, data: new Uint8Array(compressedBuf) };
+      } catch {
+        return { method: 0, data: u8 };
+      }
+    }
+
+    function dosTimeDate(date) {
+      const y = Math.max(1980, date.getFullYear()) - 1980;
+      const m = date.getMonth() + 1;
+      const d = date.getDate();
+      const hr = date.getHours();
+      const min = date.getMinutes();
+      const sec = Math.floor(date.getSeconds() / 2);
+      return {
+        dosTime: (hr << 11) | (min << 5) | sec,
+        dosDate: (y << 9) | (m << 5) | d,
+      };
+    }
+
+    async function buildZipArchive(entries) {
+      const encoder = new TextEncoder();
+      const now = dosTimeDate(new Date());
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = encoder.encode(entry.name);
+        const rawBytes = typeof entry.content === 'string' ? encoder.encode(entry.content) : entry.content;
+        const crc = crc32Bytes(rawBytes);
+        const { method, data } = await deflateRawIfSupported(rawBytes);
+
+        const lh = new ArrayBuffer(30 + nameBytes.length);
+        const lv = new DataView(lh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, method, true);
+        lv.setUint16(10, now.dosTime, true);
+        lv.setUint16(12, now.dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, rawBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        new Uint8Array(lh, 30).set(nameBytes);
+
+        localParts.push(new Uint8Array(lh), data);
+
+        const ch = new ArrayBuffer(46 + nameBytes.length);
+        const cv = new DataView(ch);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, method, true);
+        cv.setUint16(12, now.dosTime, true);
+        cv.setUint16(14, now.dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, rawBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        new Uint8Array(ch, 46).set(nameBytes);
+
+        centralParts.push(new Uint8Array(ch));
+        offset += 30 + nameBytes.length + data.length;
+      }
+
+      const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+    }
+
+    async function buildXlsxBlob(sheetTitle, columns, rows) {
+      const safeTitle = sanitizeXml(String(sheetTitle || 'Data').replace(/[\\/?*\[\]:]/g, ' ').trim().slice(0, 31) || 'Data');
+      const colWidths = columns.map((c) => Math.min(48, Math.max(10, String(c.label || '').length + 4)));
+
+      const sampleCount = Math.min(rows.length, 400);
+      for (let rIdx = 0; rIdx < sampleCount; rIdx++) {
+        const row = rows[rIdx];
+        for (let cIdx = 0; cIdx < columns.length; cIdx++) {
+          const len = String(columns[cIdx].getValue(row) ?? '').length + 3;
+          if (len > colWidths[cIdx]) colWidths[cIdx] = Math.min(52, len);
+        }
+      }
+
+      const xmlParts = [
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`,
+        `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`,
+        `<sheetViews><sheetView tabSelected="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`,
+        `<sheetFormatPr defaultRowHeight="19"/>`,
+        `<cols>${colWidths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`,
+        `<sheetData>`,
+      ];
+
+      const colRefs = columns.map((_, cIdx) => colRefName(cIdx));
+      xmlParts.push(`<row r="1" ht="22" customHeight="1">` + columns.map((col, cIdx) =>
+        `<c r="${colRefs[cIdx]}1" t="inlineStr" s="1"><is><t xml:space="preserve">${sanitizeXml(col.label)}</t></is></c>`
+      ).join('') + `</row>`);
+
+      for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+        const row = rows[rIdx];
+        const excelRow = rIdx + 2;
+        const cells = [];
+        for (let cIdx = 0; cIdx < columns.length; cIdx++) {
+          const col = columns[cIdx];
+          const val = col.getValue(row);
+          if (val === null || val === undefined || val === '') continue;
+          const ref = `${colRefs[cIdx]}${excelRow}`;
+          const parsed = parseExportNumber(val, col.type);
+          if (parsed) {
+            cells.push(`<c r="${ref}" t="n" s="${parsed.style}"><v>${parsed.num}</v></c>`);
+          } else {
+            cells.push(`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${sanitizeXml(val)}</t></is></c>`);
+          }
+        }
+        xmlParts.push(`<row r="${excelRow}">${cells.join('')}</row>`);
+      }
+
+      const lastColRef = colRefs[Math.max(0, colRefs.length - 1)] || 'A';
+      const lastRowNum = Math.max(1, rows.length + 1);
+      xmlParts.push(`</sheetData>`);
+      xmlParts.push(`<autoFilter ref="A1:${lastColRef}${lastRowNum}"/>`);
+      xmlParts.push(`</worksheet>`);
+
+      const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+      const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets><sheet name="${safeTitle}" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`;
+
+      const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+      const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="3">
+    <numFmt numFmtId="164" formatCode="&quot;Rp &quot;#,##0"/>
+    <numFmt numFmtId="165" formatCode="&quot;Rp &quot;#,##0.00"/>
+    <numFmt numFmtId="166" formatCode="#,##0"/>
+  </numFmts>
+  <fonts count="2">
+    <font><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border><left/><right/><top/><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="5">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+    <xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+    <xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+  </cellXfs>
+</styleSheet>`;
+
+      return buildZipArchive([
+        { name: '[Content_Types].xml', content: contentTypesXml },
+        { name: '_rels/.rels', content: rootRelsXml },
+        { name: 'xl/workbook.xml', content: workbookXml },
+        { name: 'xl/_rels/workbook.xml.rels', content: workbookRelsXml },
+        { name: 'xl/styles.xml', content: stylesXml },
+        { name: 'xl/worksheets/sheet1.xml', content: xmlParts.join('') },
+      ]);
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function csvCell(val) {
+      const s = String(val ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    function exportContextCsv(tableKey) {
+      const ctx = state.activeContexts.get(tableKey);
+      if (!ctx || !ctx.viewRows.length) return;
+      const lines = [ctx.columns.map((c) => csvCell(c.label)).join(',')];
+      for (const r of ctx.viewRows) {
+        lines.push(ctx.columns.map((c) => csvCell(c.getValue(r))).join(','));
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `${ctx.exportName}.csv`);
+    }
+
+    async function exportContextXlsx(tableKey, btnEl = null) {
+      const ctx = state.activeContexts.get(tableKey);
+      if (!ctx || !ctx.viewRows.length) return;
+      const origHtml = btnEl ? btnEl.innerHTML : null;
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Menyiapkan XLSX...';
+      }
+      try {
+        const blob = await buildXlsxBlob(ctx.sheetTitle || 'Data', ctx.columns, ctx.viewRows);
+        downloadBlob(blob, `${ctx.exportName}.xlsx`);
+      } finally {
+        if (btnEl && origHtml !== null) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = origHtml;
+        }
+      }
+    }
+
+    function getCurrentMainTableKey() {
+      if (state.mainTab === 'update-harga') return `uh-${state.uhSubTab}`;
+      if (state.mainTab === 'normalisasi-1') return `s1-${state.s1SubTab}`;
+      if (state.mainTab === 'normalisasi-2') return `s2-${state.s2SubTab}`;
+      if (state.mainTab === 'audit') return `au-${state.auSubTab}`;
+      return null;
+    }
+
+    /* ============ COLUMN DEFINITIONS & FILTERING ============ */
+
+    function collectPriceColumns(rows) {
+      const counts = new Map();
+      for (const r of rows) {
+        for (const k of Object.keys(r.prices || {})) {
+          counts.set(k, (counts.get(k) || 0) + 1);
+        }
+      }
+      return [...counts.keys()].sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+    }
+
+    function makeStage1Cols() {
+      return [
+        { key: '__seq', label: 'Nomor', type: 'int', getValue: (r) => String(r.__seq) },
+        { key: 'skuLama', label: 'SKU Lama', type: 'text', getValue: (r) => r.skuLama || '' },
+        { key: 'skuBaru', label: 'SKU Baru', type: 'text', getValue: () => '' },
+        { key: 'namaProduk', label: 'Nama Produk', type: 'text', getValue: (r) => r.namaProduk || '' },
+        { key: 'satuan', label: 'Satuan', type: 'text', getValue: (r) => r.satuan || '' },
+        { key: 'updatePer', label: 'Update per', type: 'date', getValue: (r) => r.updatePer || '' },
+        { key: 'r1', label: 'R1', type: 'price', getValue: (r) => r.r1 || '' },
+        { key: 'r2', label: 'R2', type: 'price', getValue: (r) => r.r2 || '' },
+        { key: 'ecer', label: 'Ecer', type: 'price', getValue: (r) => r.ecer || '' },
+        { key: 'online', label: 'Online', type: 'price', getValue: (r) => r.online || '' },
+      ];
+    }
+
+    function makeStage2Cols() {
+      return [
+        { key: '__seq', label: 'Nomor', type: 'int', getValue: (r) => String(r.__seq) },
+        { key: 'skuLama', label: 'SKU Lama', type: 'text', getValue: (r) => r.skuLama || '' },
+        { key: 'skuBaru', label: 'SKU Baru', type: 'text', getValue: (r) => r.skuBaru || '' },
+        { key: 'namaProduk', label: 'Nama Produk', type: 'text', getValue: (r) => r.namaProduk || '' },
+        { key: 'satuan', label: 'Satuan', type: 'text', getValue: (r) => r.satuan || '' },
+        { key: 'updatePer', label: 'Update per', type: 'date', getValue: (r) => r.updatePer || '' },
+        { key: 'r1', label: 'R1', type: 'price', getValue: (r) => r.r1 || '' },
+        { key: 'r2', label: 'R2', type: 'price', getValue: (r) => r.r2 || '' },
+        { key: 'ecer', label: 'Ecer', type: 'price', getValue: (r) => r.ecer || '' },
+        { key: 'online', label: 'Online', type: 'price', getValue: (r) => r.online || '' },
+      ];
+    }
+
+    function getUhToolbarFilteredRows() {
+      const q = state.uhSearch.trim().toLowerCase();
+
+      if (state.uhSubTab === 'latest') {
+        return (state.latest || []).filter((r) => {
+          if (state.uhFolder && !r.sourceFile.startsWith(`Update Harga/${state.uhFolder}/`)) return false;
+          if (state.uhSkuState === 'has-sku' && !r.skuLama) return false;
+          if (state.uhSkuState === 'no-sku' && r.skuLama) return false;
+          if (!q) return true;
+          return (
+            (r.skuLama || '').toLowerCase().includes(q) ||
+            (r.namaProduk || '').toLowerCase().includes(q) ||
+            (r.sourceFile || '').toLowerCase().includes(q) ||
+            Object.keys(r.prices || {}).some((k) => k.toLowerCase().includes(q))
+          );
+        });
+      }
+
+      if (state.uhSubTab === 'raw') {
+        return (state.raw || []).filter((r) => {
+          if (state.uhFolder && r.folder !== state.uhFolder) return false;
+          if (state.uhSkuState === 'has-sku' && !r.skuLama) return false;
+          if (state.uhSkuState === 'no-sku' && r.skuLama) return false;
+          if (!q) return true;
+          return (
+            (r.skuLama || '').toLowerCase().includes(q) ||
+            (r.namaProduk || '').toLowerCase().includes(q) ||
+            (r.sourceFile || '').toLowerCase().includes(q) ||
+            (r.sectionTitle || '').toLowerCase().includes(q)
+          );
+        });
+      }
+
+      if (state.uhSubTab === 'price-types') {
+        const rows = state.meta?.priceColumnMapping || state.meta?.priceColumns || [];
+        return rows.filter((r) => {
+          if (!q) return true;
+          return (
+            (r.canonicalName || r.name || '').toLowerCase().includes(q) ||
+            (r.rawName || '').toLowerCase().includes(q)
+          );
+        });
+      }
+
+      if (state.uhSubTab === 'anomalies') {
+        return (state.anomalies || []).filter((r) => {
+          if (state.uhAnomalyType && r.type !== state.uhAnomalyType) return false;
+          if (state.uhFolder && !String(r.file || '').includes(`Update Harga/${state.uhFolder}/`)) return false;
+          if (!q) return true;
+          return (
+            (r.type || '').toLowerCase().includes(q) ||
+            (r.file || '').toLowerCase().includes(q) ||
+            (r.sku || '').toLowerCase().includes(q) ||
+            (r.product || '').toLowerCase().includes(q) ||
+            (r.message || '').toLowerCase().includes(q)
+          );
+        });
+      }
+
+      return [];
+    }
+
+    function getS1ToolbarFilteredRows() {
+      const q = state.s1Search.trim().toLowerCase();
+      const rows = (state.s1SubTab === 'raw' ? state.stage1_raw : state.stage1_latest) || [];
+      return rows.filter((r) => {
+        if (state.s1Folder && !(r.sourceFile || '').startsWith(`Update Harga/${state.s1Folder}/`)) return false;
+        if (state.s1SkuState === 'has-sku' && !r.skuLama) return false;
+        if (state.s1SkuState === 'no-sku' && r.skuLama) return false;
+        if (state.s1PriceState === 'has-any' && !r.r1 && !r.r2 && !r.ecer && !r.online) return false;
+        if (state.s1PriceState === 'has-r1' && !r.r1) return false;
+        if (state.s1PriceState === 'has-r2' && !r.r2) return false;
+        if (state.s1PriceState === 'has-ecer' && !r.ecer) return false;
+        if (state.s1PriceState === 'has-online' && !r.online) return false;
+        if (state.s1PriceState === 'no-price' && (r.r1 || r.r2 || r.ecer || r.online)) return false;
+        if (!q) return true;
+        return (
+          (r.skuLama || '').toLowerCase().includes(q) ||
+          (r.namaProduk || '').toLowerCase().includes(q) ||
+          (r.satuan || '').toLowerCase().includes(q) ||
+          (r.sourceFile || '').toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function filterStage2Like(rows, { search, folder, masterState, priceState }) {
+      const q = search.trim().toLowerCase();
+      return (rows || []).filter((r) => {
+        if (folder && !(r.sourceFile || '').startsWith(`Update Harga/${folder}/`)) return false;
+        if (masterState === 'matched' && !r.skuBaru) return false;
+        if (masterState === 'unmatched' && r.skuBaru) return false;
+        if ((masterState === 'exact-sku' || masterState === 'sku-base-variant' || masterState === 'unique-name') && r.matchType !== masterState) return false;
+        if (priceState === 'has-any' && !r.r1 && !r.r2 && !r.ecer && !r.online) return false;
+        if (priceState === 'has-r1' && !r.r1) return false;
+        if (priceState === 'has-r2' && !r.r2) return false;
+        if (priceState === 'has-ecer' && !r.ecer) return false;
+        if (priceState === 'has-online' && !r.online) return false;
+        if (priceState === 'no-price' && (r.r1 || r.r2 || r.ecer || r.online)) return false;
+        if (!q) return true;
+        return (
+          (r.skuLama || '').toLowerCase().includes(q) ||
+          (r.skuBaru || '').toLowerCase().includes(q) ||
+          (r.namaProduk || '').toLowerCase().includes(q) ||
+          (r.namaProdukAsli || '').toLowerCase().includes(q) ||
+          (r.satuan || '').toLowerCase().includes(q) ||
+          (r.sourceFile || '').toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function updateUhStatsLine() {
+      if (!state.meta) return;
+      const s = state.meta.stats;
+      els.statsLine.innerHTML =
+        `<strong>${s.totalLatestItems.toLocaleString('id-ID')}</strong> Produk · ` +
+        `<strong>${s.totalRawRows.toLocaleString('id-ID')}</strong> Baris · ` +
+        `<strong>${s.totalPriceColumns.toLocaleString('id-ID')}</strong> Jenis Harga · ` +
+        `<strong>${s.totalAnomalies.toLocaleString('id-ID')}</strong> Anomali · ` +
+        `<strong>${s.totalFiles}</strong> File`;
+    }
+
+    function updateS1StatsLine(filtered) {
+      let cR1 = 0, cR2 = 0, cEc = 0, cOn = 0;
+      for (const r of filtered) {
+        if (r.r1) cR1++;
+        if (r.r2) cR2++;
+        if (r.ecer) cEc++;
+        if (r.online) cOn++;
+      }
+      els.s1StatsLine.innerHTML =
+        `<strong>${filtered.length.toLocaleString('id-ID')}</strong> Baris · ` +
+        `<strong>${cR1.toLocaleString('id-ID')}</strong> R1 · ` +
+        `<strong>${cR2.toLocaleString('id-ID')}</strong> R2 · ` +
+        `<strong>${cEc.toLocaleString('id-ID')}</strong> Ecer · ` +
+        `<strong>${cOn.toLocaleString('id-ID')}</strong> Online`;
+    }
+
+    function updateStage2StatsLine(targetEl, filtered) {
+      let matched = 0, unmatched = 0;
+      for (const r of filtered) {
+        if (r.skuBaru) matched++;
+        else unmatched++;
+      }
+      targetEl.innerHTML =
+        `<strong>${filtered.length.toLocaleString('id-ID')}</strong> Baris · ` +
+        `<strong>${matched.toLocaleString('id-ID')}</strong> Match Master · ` +
+        `<strong>${unmatched.toLocaleString('id-ID')}</strong> Belum di Master`;
+    }
+
+    function updatePagerControls({ total, page, totalPages, pageInfoEl, pageLabelEl, firstBtn, prevBtn, nextBtn, lastBtn }) {
+      if (!total) {
+        pageInfoEl.textContent = '0 baris';
+      } else {
+        const start = (page - 1) * PAGE_SIZE + 1;
+        const end = Math.min(total, page * PAGE_SIZE);
+        pageInfoEl.textContent = `Menampilkan ${start.toLocaleString('id-ID')}–${end.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} baris`;
+      }
+      pageLabelEl.textContent = `Hal ${page.toLocaleString('id-ID')} / ${totalPages.toLocaleString('id-ID')}`;
+      firstBtn.disabled = page <= 1;
+      prevBtn.disabled = page <= 1;
+      nextBtn.disabled = page >= totalPages;
+      lastBtn.disabled = page >= totalPages;
+    }
+
+    function attachSeq(rows) {
+      return rows.map((r, idx) => ({ ...r, __seq: idx + 1 }));
+    }
+
+    /* ============ TABLE RENDERERS ============ */
+
+    async function renderUpdateHarga() {
+      const token = ++state.renderToken;
+      closeExcelPopover();
+
+      els.folder.classList.toggle('hidden', state.uhSubTab === 'price-types');
+      els.skuState.classList.toggle('hidden', state.uhSubTab === 'price-types' || state.uhSubTab === 'anomalies');
+      els.anomalyType.classList.toggle('hidden', state.uhSubTab !== 'anomalies');
+
+      els.tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Memuat data...</td></tr>';
+
+      await ensureLoaded('meta');
+      if (state.renderToken !== token) return;
+      updateSidebarMeta(state.meta);
+      updateUhStatsLine();
+
+      if (state.uhSubTab === 'latest') await ensureLoaded('latest');
+      else if (state.uhSubTab === 'raw') await ensureLoaded('raw');
+      else if (state.uhSubTab === 'anomalies') {
+        await ensureLoaded('anomalies');
+        if (els.anomalyType.options.length <= 1 && state.meta?.anomalySummary) {
+          Object.entries(state.meta.anomalySummary)
+            .sort((a, b) => b[1] - a[1])
+            .forEach(([type, cnt]) => {
+              const opt = document.createElement('option');
+              opt.value = type;
+              opt.textContent = `${type} (${cnt})`;
+              els.anomalyType.appendChild(opt);
+            });
+          if (state.uhAnomalyType) els.anomalyType.value = state.uhAnomalyType;
+        }
+      }
+      if (state.renderToken !== token) return;
+
+      const tableKey = `uh-${state.uhSubTab}`;
+      const baseRows = attachSeq(getUhToolbarFilteredRows());
+
+      let columns = [];
+      let priceCols = [];
+
+      if (state.uhSubTab === 'latest' || state.uhSubTab === 'raw') {
+        priceCols = collectPriceColumns(baseRows);
+        const extraSrc = state.uhSubTab === 'raw';
+        columns = [
+          { key: '__seq', label: 'Nomor', type: 'int', getValue: (r) => String(r.__seq) },
+          { key: 'skuLama', label: 'SKU Lama', type: 'text', getValue: (r) => r.skuLama || '' },
+          { key: 'skuBaru', label: 'SKU Baru', type: 'text', getValue: () => '' },
+          { key: 'namaProduk', label: 'Nama Produk', type: 'text', getValue: (r) => r.namaProduk || '' },
+          { key: 'satuan', label: 'Satuan', type: 'text', getValue: (r) => r.satuan || '' },
+          { key: 'updatePer', label: 'Update per', type: 'date', getValue: (r) => r.updatePer || r.updatePerRaw || '' },
+        ];
+        if (extraSrc) {
+          columns.push({
+            key: 'sourceFile',
+            label: 'Sumber',
+            type: 'text',
+            getValue: (r) => `${String(r.sourceFile || '').replace('Update Harga/', '')}:${r.rowIndex}`,
+          });
+        }
+        for (const pc of priceCols) {
+          columns.push({
+            key: `price:${pc}`,
+            label: pc,
+            type: 'price',
+            getValue: (r) => r.prices?.[pc] || '',
+          });
+        }
+      } else if (state.uhSubTab === 'price-types') {
+        columns = [
+          { key: '__seq', label: 'Nomor', type: 'int', getValue: (r) => String(r.__seq) },
+          { key: 'canonicalName', label: 'Kolom Harga (Normalisasi)', type: 'text', getValue: (r) => r.canonicalName || r.name || '' },
+          { key: 'rawName', label: 'Header Asli (Sumber)', type: 'text', getValue: (r) => r.rawName || r.name || '' },
+          { key: 'count', label: 'Jumlah Baris', type: 'int', getValue: (r) => String(r.count ?? 0) },
+        ];
+      } else {
+        columns = [
+          { key: '__seq', label: 'Nomor', type: 'int', getValue: (r) => String(r.__seq) },
+          { key: 'type', label: 'Tipe Anomali', type: 'text', getValue: (r) => r.type || '' },
+          { key: 'file', label: 'File Sumber', type: 'text', getValue: (r) => String(r.file || '').replace(/Update Harga\//g, '') },
+          { key: 'row', label: 'Baris', type: 'int', getValue: (r) => String(r.row || '') },
+          { key: 'sku', label: 'SKU', type: 'text', getValue: (r) => r.sku || '' },
+          { key: 'product', label: 'Produk / Bagian', type: 'text', getValue: (r) => r.product || '' },
+          { key: 'message', label: 'Detail', type: 'text', getValue: (r) => r.message || '' },
+        ];
+      }
+
+      const viewRows = applyExcelFiltersAndSort(tableKey, baseRows, columns);
+      state.activeContexts.set(tableKey, {
+        baseRows,
+        viewRows,
+        columns,
+        exportName: `update-harga-${state.uhSubTab}`,
+        sheetTitle: `Update Harga ${state.uhSubTab}`,
+        resetPage: () => { state.uhPage = 1; els.uhScroll.scrollTop = 0; },
+        rerender: renderUpdateHarga,
+      });
+
+      els.uhResetCols.classList.toggle('hidden', !hasActiveTableModifiers(tableKey));
+      renderExcelThead(els.thead, tableKey, columns);
+      wireExcelThead(els.thead);
+
+      const total = viewRows.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (state.uhPage > totalPages) state.uhPage = totalPages;
+      if (state.uhPage < 1) state.uhPage = 1;
+      state.uhTotalPages = totalPages;
+
+      const startIdx = (state.uhPage - 1) * PAGE_SIZE;
+      const slice = viewRows.slice(startIdx, startIdx + PAGE_SIZE);
+
+      if (state.uhSubTab === 'latest' || state.uhSubTab === 'raw') {
+        const extraSrc = state.uhSubTab === 'raw';
+        els.colInfo.textContent = `${priceCols.length.toLocaleString('id-ID')} kolom harga · ${PAGE_SIZE} / hal`;
+        if (!slice.length) {
+          els.tbody.innerHTML = `<tr><td colspan="${columns.length}" class="empty-state">Tidak ada data yang cocok.</td></tr>`;
+        } else {
+          els.tbody.innerHTML = slice.map((r) => {
+            const pricesHtml = priceCols.map((c) => {
+              const val = r.prices?.[c];
+              return val ? `<td class="num">${esc(val)}</td>` : `<td class="num empty-cell">-</td>`;
+            }).join('');
+            return `<tr>
+              <td class="num">${r.__seq}</td>
+              <td class="mono">${r.skuLama ? esc(r.skuLama) : '<span class="empty-cell">-</span>'}</td>
+              <td class="mono empty-cell"></td>
+              <td class="wrap">${esc(r.namaProduk)}</td>
+              <td>${esc(r.satuan || '-')}</td>
+              <td class="mono">${esc(r.updatePer || r.updatePerRaw || '-')}</td>
+              ${extraSrc ? `<td><a class="file-link" href="${fileUrl(r.sourceFile)}" target="_blank">${esc(r.sourceFile.replace('Update Harga/', ''))}:${r.rowIndex}</a></td>` : ''}
+              ${pricesHtml}
+            </tr>`;
+          }).join('');
+        }
+      } else if (state.uhSubTab === 'price-types') {
+        els.colInfo.textContent = `${(state.meta?.priceColumns || []).length} kolom standar · ${PAGE_SIZE} / hal`;
+        if (!slice.length) {
+          els.tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Tidak ada kolom harga yang cocok.</td></tr>';
+        } else {
+          els.tbody.innerHTML = slice.map((r) => `<tr>
+            <td class="num">${r.__seq}</td>
+            <td><strong>${esc(r.canonicalName || r.name)}</strong></td>
+            <td class="wrap">${esc(r.rawName || r.name)}</td>
+            <td class="num">${Number(r.count || 0).toLocaleString('id-ID')}</td>
+          </tr>`).join('');
+        }
+      } else {
+        els.colInfo.textContent = `${PAGE_SIZE} / hal`;
+        if (!slice.length) {
+          els.tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Tidak ada anomali yang cocok.</td></tr>';
+        } else {
+          els.tbody.innerHTML = slice.map((r) => {
+            const isDanger = /IMAGE|CONFLICT|FLOATING|UNLABELLED|EXCEL_DATE/.test(r.type);
+            const firstFile = String(r.file || '').split(' vs ')[0];
+            return `<tr>
+              <td class="num">${r.__seq}</td>
+              <td class="mono ${isDanger ? 'status-danger' : 'status-warn'}">${esc(r.type)}</td>
+              <td>${firstFile ? `<a class="file-link" href="${fileUrl(firstFile)}" target="_blank">${esc(r.file.replace(/Update Harga\//g, ''))}</a>` : '-'}</td>
+              <td class="num">${r.row || '-'}</td>
+              <td class="mono">${esc(r.sku || '-')}</td>
+              <td class="wrap">${esc(r.product || '-')}</td>
+              <td class="wrap">${esc(r.message)}</td>
+            </tr>`;
+          }).join('');
+        }
+      }
+
+      updatePagerControls({
+        total,
+        page: state.uhPage,
+        totalPages,
+        pageInfoEl: els.pageInfo,
+        pageLabelEl: els.uhPageLabel,
+        firstBtn: els.uhFirst,
+        prevBtn: els.uhPrev,
+        nextBtn: els.uhNext,
+        lastBtn: els.uhLast,
+      });
+    }
+
+    async function renderStage1() {
+      const token = ++state.renderToken;
+      closeExcelPopover();
+      els.s1Body.innerHTML = '<tr><td colspan="10" class="empty-state">Memuat data...</td></tr>';
+
+      const kind = state.s1SubTab === 'raw' ? 'stage1_raw' : 'stage1_latest';
+      await ensureLoaded('meta');
+      await ensureLoaded(kind);
+      if (state.renderToken !== token) return;
+      updateSidebarMeta(state.meta);
+
+      const tableKey = `s1-${state.s1SubTab}`;
+      const baseRows = attachSeq(getS1ToolbarFilteredRows());
+      const columns = makeStage1Cols();
+      const viewRows = applyExcelFiltersAndSort(tableKey, baseRows, columns);
+
+      state.activeContexts.set(tableKey, {
+        baseRows,
+        viewRows,
+        columns,
+        exportName: `normalisasi-tahap-1-${state.s1SubTab}`,
+        sheetTitle: `Normalisasi 1 ${state.s1SubTab}`,
+        resetPage: () => { state.s1Page = 1; els.s1Scroll.scrollTop = 0; },
+        rerender: renderStage1,
+      });
+
+      els.s1ResetCols.classList.toggle('hidden', !hasActiveTableModifiers(tableKey));
+      renderExcelThead(els.s1Head, tableKey, columns);
+      wireExcelThead(els.s1Head);
+      updateS1StatsLine(viewRows);
+
+      const total = viewRows.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (state.s1Page > totalPages) state.s1Page = totalPages;
+      if (state.s1Page < 1) state.s1Page = 1;
+      state.s1TotalPages = totalPages;
+
+      const startIdx = (state.s1Page - 1) * PAGE_SIZE;
+      const slice = viewRows.slice(startIdx, startIdx + PAGE_SIZE);
+
+      if (!slice.length) {
+        els.s1Body.innerHTML = '<tr><td colspan="10" class="empty-state">Tidak ada data yang cocok.</td></tr>';
+      } else {
+        els.s1Body.innerHTML = slice.map((r) => `<tr>
+          <td class="num">${r.__seq}</td>
+          <td class="mono">${r.skuLama ? esc(r.skuLama) : '<span class="empty-cell">-</span>'}</td>
+          <td class="mono empty-cell"></td>
+          <td class="wrap">${esc(r.namaProduk)}</td>
+          <td>${esc(r.satuan || '-')}</td>
+          <td class="mono" title="${esc(r.sourceFile)}">${esc(r.updatePer || '-')}</td>
+          <td class="num">${r.r1 ? esc(r.r1) : '<span class="empty-cell">-</span>'}</td>
+          <td class="num">${r.r2 ? esc(r.r2) : '<span class="empty-cell">-</span>'}</td>
+          <td class="num">${r.ecer ? esc(r.ecer) : '<span class="empty-cell">-</span>'}</td>
+          <td class="num">${r.online ? esc(r.online) : '<span class="empty-cell">-</span>'}</td>
+        </tr>`).join('');
+      }
+
+      els.s1ColInfo.textContent = `10 kolom · ${PAGE_SIZE} / hal`;
+      updatePagerControls({
+        total,
+        page: state.s1Page,
+        totalPages,
+        pageInfoEl: els.s1PageInfo,
+        pageLabelEl: els.s1PageLabel,
+        firstBtn: els.s1First,
+        prevBtn: els.s1Prev,
+        nextBtn: els.s1Next,
+        lastBtn: els.s1Last,
+      });
+    }
+
+    async function renderStage2() {
+      const token = ++state.renderToken;
+      closeExcelPopover();
+      els.s2Body.innerHTML = '<tr><td colspan="10" class="empty-state">Memuat data...</td></tr>';
+
+      const kind = state.s2SubTab === 'latest' ? 'stage2_latest' : 'stage2_raw';
+      await ensureLoaded('meta');
+      await ensureLoaded(kind);
+      if (state.renderToken !== token) return;
+      updateSidebarMeta(state.meta);
+
+      const tableKey = `s2-${state.s2SubTab}`;
+      const baseRows = attachSeq(filterStage2Like(state[kind], {
+        search: state.s2Search,
+        folder: state.s2Folder,
+        masterState: state.s2MasterState,
+        priceState: state.s2PriceState,
+      }));
+      const columns = makeStage2Cols();
+      const viewRows = applyExcelFiltersAndSort(tableKey, baseRows, columns);
+
+      state.activeContexts.set(tableKey, {
+        baseRows,
+        viewRows,
+        columns,
+        exportName: `normalisasi-tahap-2-${state.s2SubTab}`,
+        sheetTitle: `Normalisasi 2 ${state.s2SubTab}`,
+        resetPage: () => { state.s2Page = 1; els.s2Scroll.scrollTop = 0; },
+        rerender: renderStage2,
+      });
+
+      els.s2ResetCols.classList.toggle('hidden', !hasActiveTableModifiers(tableKey));
+      renderExcelThead(els.s2Head, tableKey, columns);
+      wireExcelThead(els.s2Head);
+      updateStage2StatsLine(els.s2StatsLine, viewRows);
+
+      const total = viewRows.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (state.s2Page > totalPages) state.s2Page = totalPages;
+      if (state.s2Page < 1) state.s2Page = 1;
+      state.s2TotalPages = totalPages;
+
+      const startIdx = (state.s2Page - 1) * PAGE_SIZE;
+      const slice = viewRows.slice(startIdx, startIdx + PAGE_SIZE);
+
+      if (!slice.length) {
+        els.s2Body.innerHTML = '<tr><td colspan="10" class="empty-state">Tidak ada data yang cocok.</td></tr>';
+      } else {
+        els.s2Body.innerHTML = slice.map((r) => {
+          const origHint = r.namaProdukAsli && r.namaProdukAsli !== r.namaProduk ? `Asli: ${r.namaProdukAsli}` : (r.sourceFile || '');
+          return `<tr>
+            <td class="num">${r.__seq}</td>
+            <td class="mono">${r.skuLama ? esc(r.skuLama) : '<span class="empty-cell">-</span>'}</td>
+            <td class="sku-strong" title="${esc(r.matchType)}">${r.skuBaru ? esc(r.skuBaru) : '<span class="empty-cell"></span>'}</td>
+            <td class="wrap" title="${esc(origHint)}">${esc(r.namaProduk)}</td>
+            <td>${esc(r.satuan || '-')}</td>
+            <td class="mono" title="${esc(r.sourceFile)}">${esc(r.updatePer || '-')}</td>
+            <td class="num">${r.r1 ? esc(r.r1) : '<span class="empty-cell">-</span>'}</td>
+            <td class="num">${r.r2 ? esc(r.r2) : '<span class="empty-cell">-</span>'}</td>
+            <td class="num">${r.ecer ? esc(r.ecer) : '<span class="empty-cell">-</span>'}</td>
+            <td class="num">${r.online ? esc(r.online) : '<span class="empty-cell">-</span>'}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      els.s2ColInfo.textContent = `10 kolom · ${PAGE_SIZE} / hal`;
+      updatePagerControls({
+        total,
+        page: state.s2Page,
+        totalPages,
+        pageInfoEl: els.s2PageInfo,
+        pageLabelEl: els.s2PageLabel,
+        firstBtn: els.s2First,
+        prevBtn: els.s2Prev,
+        nextBtn: els.s2Next,
+        lastBtn: els.s2Last,
+      });
+    }
+
+    function auditRowIdentity(r) {
+      return `${r.sourceFile || ''}|${r.rowIndex || ''}|${r.skuLama || ''}|${r.namaProdukAsli || r.namaProduk || ''}`;
+    }
+
+    function closeAuditDrawer() {
+      state.auSelectedRowKey = null;
+      state.drawerPrimaryRow = null;
+      state.drawerRefs = [];
+      state.tableView.delete('audit-drawer');
+      els.auditDrawer.classList.add('hidden');
+      els.auScroll.classList.remove('with-drawer');
+      els.auBody.querySelectorAll('tr.selected').forEach((tr) => tr.classList.remove('selected'));
+    }
+
+    function renderAuditDrawerTable() {
+      const row = state.drawerPrimaryRow;
+      const baseRows = state.drawerRefs;
+      if (!row || !baseRows) return;
+
+      const priceCols = collectPriceColumns(baseRows);
+      const columns = [
+        { key: '__seq', label: 'Nomor', type: 'int', getValue: (r) => String(r.__seq) },
+        { key: 'skuLama', label: 'SKU Lama', type: 'text', getValue: (r) => r.skuLama || '' },
+        { key: 'skuBaru', label: 'SKU Baru', type: 'text', getValue: () => '' },
+        { key: 'namaProduk', label: 'Nama Produk (Raw)', type: 'text', getValue: (r) => r.namaProduk || '' },
+        { key: 'satuan', label: 'Satuan', type: 'text', getValue: (r) => r.satuan || '' },
+        { key: 'updatePer', label: 'Update per', type: 'date', getValue: (r) => r.updatePer || r.updatePerRaw || '' },
+        { key: 'sectionTitle', label: 'Bagian / Blok', type: 'text', getValue: (r) => r.sectionTitle || '' },
+        {
+          key: 'sourceFile',
+          label: 'Sumber',
+          type: 'text',
+          getValue: (r) => `${String(r.sourceFile || '').replace('Update Harga/', '')}:${r.rowIndex}`,
+        },
+        ...priceCols.map((pc) => ({
+          key: `price:${pc}`,
+          label: pc,
+          type: 'price',
+          getValue: (r) => r.prices?.[pc] || '',
+        })),
+      ];
+
+      const viewRows = applyExcelFiltersAndSort('audit-drawer', baseRows, columns);
+      const safeFileSlug = String(row.skuBaru || row.skuLama || row.namaProduk || 'referensi')
+        .replace(/[^a-zA-Z0-9_-]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 40) || 'referensi';
+
+      state.activeContexts.set('audit-drawer', {
+        baseRows,
+        viewRows,
+        columns,
+        exportName: `audit-referensi-${safeFileSlug}`,
+        sheetTitle: 'Referensi Raw Audit',
+        rerender: renderAuditDrawerTable,
+      });
+
+      els.drawerResetCols.classList.toggle('hidden', !hasActiveTableModifiers('audit-drawer'));
+      renderExcelThead(els.drawerThead, 'audit-drawer', columns);
+      wireExcelThead(els.drawerThead);
+
+      if (!viewRows.length) {
+        els.drawerTbody.innerHTML = `<tr><td colspan="${columns.length}" class="empty-state">Tidak ada baris referensi yang cocok.</td></tr>`;
+        return;
+      }
+
+      els.drawerTbody.innerHTML = viewRows.map((r) => {
+        const isPrimary = r.sourceFile === row.sourceFile && (!row.rowIndex || r.rowIndex === row.rowIndex) && r.updatePer === row.updatePer;
+        const pricesHtml = priceCols.map((c) => {
+          const val = r.prices?.[c];
+          return val ? `<td class="num">${esc(val)}</td>` : '<td class="num empty-cell">-</td>';
+        }).join('');
+        return `<tr class="${isPrimary ? 'ref-highlight' : ''}">
+          <td class="num">${r.__seq}</td>
+          <td class="mono">${r.skuLama ? esc(r.skuLama) : '<span class="empty-cell">-</span>'}</td>
+          <td class="mono empty-cell"></td>
+          <td class="wrap">${esc(r.namaProduk || '-')}</td>
+          <td>${esc(r.satuan || '-')}</td>
+          <td class="mono">${esc(r.updatePer || r.updatePerRaw || '-')}</td>
+          <td class="wrap">${esc(r.sectionTitle || '-')}</td>
+          <td><a class="file-link" href="${fileUrl(r.sourceFile)}" target="_blank">${esc(String(r.sourceFile || '').replace('Update Harga/', ''))}:${r.rowIndex}</a></td>
+          ${pricesHtml}
+        </tr>`;
+      }).join('');
+    }
+
+    async function openAuditReference(row) {
+      const key = auditRowIdentity(row);
+      state.auSelectedRowKey = key;
+      state.tableView.delete('audit-drawer');
+
+      els.auBody.querySelectorAll('tr.audit-row').forEach((tr) => {
+        const isSel = tr.dataset.rkey === key;
+        tr.classList.toggle('selected', isSel);
+        tr.setAttribute('aria-selected', isSel ? 'true' : 'false');
+      });
+
+      els.auditDrawer.classList.remove('hidden');
+      els.auScroll.classList.add('with-drawer');
+      els.drawerTitle.textContent = row.namaProduk || row.namaProdukAsli || '-';
+      els.drawerMeta.textContent = 'Memuat referensi data raw...';
+      els.drawerThead.innerHTML = '';
+      els.drawerTbody.innerHTML = '<tr><td class="empty-state">Memuat referensi...</td></tr>';
+
+      await ensureLoaded('raw');
+      ensureRawIndex();
+
+      if (state.auSelectedRowKey !== key) return;
+
+      const refs = row.skuLama
+        ? [...(state.rawBySku.get(row.skuLama.toUpperCase()) || [])]
+        : [...(state.rawByName.get(`${(row.namaProdukAsli || row.namaProduk || '').toUpperCase()}|${(row.satuanAsli || row.satuan || '').toUpperCase()}`) || [])];
+
+      refs.sort((a, b) => {
+        const aExact = a.sourceFile === row.sourceFile && (!row.rowIndex || a.rowIndex === row.rowIndex) && (!row.namaProdukAsli || a.namaProduk === row.namaProdukAsli) ? 1 : 0;
+        const bExact = b.sourceFile === row.sourceFile && (!row.rowIndex || b.rowIndex === row.rowIndex) && (!row.namaProdukAsli || a.namaProduk === row.namaProdukAsli) ? 1 : 0;
+        if (bExact !== aExact) return bExact - aExact;
+        const d1 = (b.updatePer || '').localeCompare(a.updatePer || '');
+        if (d1 !== 0) return d1;
+        const d2 = (b.filenameDate || '').localeCompare(a.filenameDate || '');
+        if (d2 !== 0) return d2;
+        return (b.rowIndex || 0) - (a.rowIndex || 0);
+      });
+
+      const matchLabelMap = {
+        'exact-sku': 'Match SKU Persis',
+        'sku-dash-norm': 'Match Normalisasi SKU',
+        'sku-base-variant': 'Match Varian SKU',
+        'unique-name': 'Match Nama & Spesifikasi',
+        'unmatched': 'Belum di Master',
+      };
+      const matchLabel = matchLabelMap[row.matchType] || row.matchType || '-';
+
+      els.drawerMeta.innerHTML =
+        `SKU Lama: <span class="code">${esc(row.skuLama || '-')}</span> · ` +
+        `SKU Baru: <span class="code">${esc(row.skuBaru || '-')}</span> · ` +
+        `Nama Asli: ${esc(row.namaProdukAsli || row.namaProduk || '-')} · ` +
+        `${esc(matchLabel)} · ` +
+        `${refs.length.toLocaleString('id-ID')} referensi raw`;
+
+      if (!refs.length) {
+        state.drawerPrimaryRow = null;
+        state.drawerRefs = [];
+        els.drawerThead.innerHTML = '<tr><th>Status</th></tr>';
+        els.drawerTbody.innerHTML = '<tr><td class="empty-state">Referensi data raw tidak ditemukan.</td></tr>';
+        return;
+      }
+
+      state.drawerPrimaryRow = row;
+      state.drawerRefs = attachSeq(refs);
+      renderAuditDrawerTable();
+    }
+
+    async function renderAudit() {
+      const token = ++state.renderToken;
+      closeExcelPopover();
+      els.auBody.innerHTML = '<tr><td colspan="10" class="empty-state">Memuat data...</td></tr>';
+
+      const kind = state.auSubTab === 'latest' ? 'stage2_latest' : 'stage2_raw';
+      await ensureLoaded('meta');
+      await ensureLoaded(kind);
+      if (state.renderToken !== token) return;
+      updateSidebarMeta(state.meta);
+
+      const tableKey = `au-${state.auSubTab}`;
+      const baseRows = attachSeq(filterStage2Like(state[kind], {
+        search: state.auSearch,
+        folder: state.auFolder,
+        masterState: state.auMasterState,
+        priceState: state.auPriceState,
+      }));
+      const columns = makeStage2Cols();
+      const viewRows = applyExcelFiltersAndSort(tableKey, baseRows, columns);
+
+      state.activeContexts.set(tableKey, {
+        baseRows,
+        viewRows,
+        columns,
+        exportName: `audit-${state.auSubTab}`,
+        sheetTitle: `Audit ${state.auSubTab}`,
+        resetPage: () => { state.auPage = 1; els.auScroll.scrollTop = 0; },
+        rerender: renderAudit,
+      });
+
+      els.auResetCols.classList.toggle('hidden', !hasActiveTableModifiers(tableKey));
+      renderExcelThead(els.auHead, tableKey, columns);
+      wireExcelThead(els.auHead);
+      updateStage2StatsLine(els.auStatsLine, viewRows);
+
+      const total = viewRows.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (state.auPage > totalPages) state.auPage = totalPages;
+      if (state.auPage < 1) state.auPage = 1;
+      state.auTotalPages = totalPages;
+
+      const startIdx = (state.auPage - 1) * PAGE_SIZE;
+      const slice = viewRows.slice(startIdx, startIdx + PAGE_SIZE);
+      state.auCurrentSlice = slice;
+
+      if (!slice.length) {
+        els.auBody.innerHTML = '<tr><td colspan="10" class="empty-state">Tidak ada data yang cocok.</td></tr>';
+      } else {
+        els.auBody.innerHTML = slice.map((r, i) => {
+          const rKey = auditRowIdentity(r);
+          const isSel = state.auSelectedRowKey === rKey;
+          const origHint = r.namaProdukAsli && r.namaProdukAsli !== r.namaProduk ? `Asli: ${r.namaProdukAsli}` : (r.sourceFile || '');
+          return `<tr class="audit-row ${isSel ? 'selected' : ''}" data-idx="${i}" data-rkey="${esc(rKey)}" tabindex="0" aria-selected="${isSel ? 'true' : 'false'}">
+            <td class="num">${r.__seq}</td>
+            <td class="mono">${r.skuLama ? esc(r.skuLama) : '<span class="empty-cell">-</span>'}</td>
+            <td class="sku-strong" title="${esc(r.matchType)}">${r.skuBaru ? esc(r.skuBaru) : '<span class="empty-cell"></span>'}</td>
+            <td class="wrap" title="${esc(origHint)}">${esc(r.namaProduk)}</td>
+            <td>${esc(r.satuan || '-')}</td>
+            <td class="mono" title="${esc(r.sourceFile)}">${esc(r.updatePer || '-')}</td>
+            <td class="num">${r.r1 ? esc(r.r1) : '<span class="empty-cell">-</span>'}</td>
+            <td class="num">${r.r2 ? esc(r.r2) : '<span class="empty-cell">-</span>'}</td>
+            <td class="num">${r.ecer ? esc(r.ecer) : '<span class="empty-cell">-</span>'}</td>
+            <td class="num">${r.online ? esc(r.online) : '<span class="empty-cell">-</span>'}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      els.auColInfo.textContent = `10 kolom · ${PAGE_SIZE} / hal`;
+      updatePagerControls({
+        total,
+        page: state.auPage,
+        totalPages,
+        pageInfoEl: els.auPageInfo,
+        pageLabelEl: els.auPageLabel,
+        firstBtn: els.auFirst,
+        prevBtn: els.auPrev,
+        nextBtn: els.auNext,
+        lastBtn: els.auLast,
+      });
+    }
+
+    function renderActiveTab() {
+      closeExcelPopover();
+      if (state.mainTab !== 'audit') closeAuditDrawer();
+      if (state.mainTab === 'home') return renderHome();
+      if (state.mainTab === 'update-harga') return renderUpdateHarga();
+      if (state.mainTab === 'normalisasi-1') return renderStage1();
+      if (state.mainTab === 'normalisasi-2') return renderStage2();
+      if (state.mainTab === 'audit') return renderAudit();
+    }
+
+    /* ============ EVENT WIRING ============ */
+
+    els.navItems.forEach((btn) => {
+      btn.addEventListener('click', () => navigateTo(btn.dataset.main));
+    });
+    els.breadcrumbHome.addEventListener('click', () => navigateTo('home'));
+    els.menuToggle.addEventListener('click', () => setMobileSidebar(!els.sidebar.classList.contains('open')));
+    els.sidebarBackdrop.addEventListener('click', () => setMobileSidebar(false));
+
+    els.topActionBtn.addEventListener('click', () => {
+      if (state.mainTab === 'home') {
+        navigateTo('audit');
+      } else {
+        const tableKey = getCurrentMainTableKey();
+        if (tableKey) exportContextXlsx(tableKey, els.topActionBtn);
+      }
+    });
+
+    // Home KPI & interactive shortcuts
+    els.kpiCardProducts.addEventListener('click', () => navigateTo('update-harga', { subTab: 'latest' }));
+    els.kpiCardMaster.addEventListener('click', () => navigateTo('normalisasi-2', { subTab: 'latest', masterState: 'matched' }));
+    els.kpiCardPrices.addEventListener('click', () => navigateTo('update-harga', { subTab: 'price-types' }));
+    els.kpiCardAnomalies.addEventListener('click', () => navigateTo('update-harga', { subTab: 'anomalies', anomalyType: '' }));
+
+    els.homeStageList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-go-tab]');
+      if (btn) navigateTo(btn.dataset.goTab);
+    });
+    els.homeMasterList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-go-master]');
+      if (btn) navigateTo('normalisasi-2', { subTab: 'latest', masterState: btn.dataset.goMaster });
+    });
+    els.homeFolderList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-go-folder]');
+      if (btn) navigateTo('update-harga', { subTab: 'raw', folder: btn.dataset.goFolder });
+    });
+    els.homeTierList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-go-tier]');
+      if (btn) navigateTo('normalisasi-1', { subTab: 'latest', priceState: btn.dataset.goTier });
+    });
+    els.homeAnomalyList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-go-anomaly]');
+      if (btn) navigateTo('update-harga', { subTab: 'anomalies', anomalyType: btn.dataset.goAnomaly });
+    });
+
+    // Update Harga controls
+    els.uhSubTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.uhSubTab = btn.dataset.uhSub;
+        state.uhPage = 1;
+        els.uhSubTabs.forEach((b) => b.classList.toggle('active', b === btn));
+        els.uhScroll.scrollTop = 0;
+        renderUpdateHarga();
+      });
+    });
+    els.search.addEventListener('input', (e) => {
+      state.uhSearch = e.target.value;
+      state.uhPage = 1;
+      clearTimeout(state.debounceTimer);
+      state.debounceTimer = setTimeout(() => { els.uhScroll.scrollTop = 0; renderUpdateHarga(); }, 180);
+    });
+    els.folder.addEventListener('change', (e) => { state.uhFolder = e.target.value; state.uhPage = 1; els.uhScroll.scrollTop = 0; renderUpdateHarga(); });
+    els.skuState.addEventListener('change', (e) => { state.uhSkuState = e.target.value; state.uhPage = 1; els.uhScroll.scrollTop = 0; renderUpdateHarga(); });
+    els.anomalyType.addEventListener('change', (e) => { state.uhAnomalyType = e.target.value; state.uhPage = 1; els.uhScroll.scrollTop = 0; renderUpdateHarga(); });
+    els.uhResetCols.addEventListener('click', () => { state.tableView.delete(`uh-${state.uhSubTab}`); state.uhPage = 1; renderUpdateHarga(); });
+    els.uhExportCsv.addEventListener('click', () => exportContextCsv(`uh-${state.uhSubTab}`));
+    els.uhFirst.addEventListener('click', () => { state.uhPage = 1; els.uhScroll.scrollTop = 0; renderUpdateHarga(); });
+    els.uhPrev.addEventListener('click', () => { if (state.uhPage > 1) { state.uhPage--; els.uhScroll.scrollTop = 0; renderUpdateHarga(); } });
+    els.uhNext.addEventListener('click', () => { if (state.uhPage < state.uhTotalPages) { state.uhPage++; els.uhScroll.scrollTop = 0; renderUpdateHarga(); } });
+    els.uhLast.addEventListener('click', () => { state.uhPage = state.uhTotalPages; els.uhScroll.scrollTop = 0; renderUpdateHarga(); });
+
+    // Normalisasi Tahap 1 controls
+    els.s1SubTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.s1SubTab = btn.dataset.s1Sub;
+        state.s1Page = 1;
+        els.s1SubTabs.forEach((b) => b.classList.toggle('active', b === btn));
+        els.s1Scroll.scrollTop = 0;
+        renderStage1();
+      });
+    });
+    els.s1Search.addEventListener('input', (e) => {
+      state.s1Search = e.target.value;
+      state.s1Page = 1;
+      clearTimeout(state.debounceTimer);
+      state.debounceTimer = setTimeout(() => { els.s1Scroll.scrollTop = 0; renderStage1(); }, 180);
+    });
+    els.s1Folder.addEventListener('change', (e) => { state.s1Folder = e.target.value; state.s1Page = 1; els.s1Scroll.scrollTop = 0; renderStage1(); });
+    els.s1SkuState.addEventListener('change', (e) => { state.s1SkuState = e.target.value; state.s1Page = 1; els.s1Scroll.scrollTop = 0; renderStage1(); });
+    els.s1PriceState.addEventListener('change', (e) => { state.s1PriceState = e.target.value; state.s1Page = 1; els.s1Scroll.scrollTop = 0; renderStage1(); });
+    els.s1ResetCols.addEventListener('click', () => { state.tableView.delete(`s1-${state.s1SubTab}`); state.s1Page = 1; renderStage1(); });
+    els.s1ExportCsv.addEventListener('click', () => exportContextCsv(`s1-${state.s1SubTab}`));
+    els.s1First.addEventListener('click', () => { state.s1Page = 1; els.s1Scroll.scrollTop = 0; renderStage1(); });
+    els.s1Prev.addEventListener('click', () => { if (state.s1Page > 1) { state.s1Page--; els.s1Scroll.scrollTop = 0; renderStage1(); } });
+    els.s1Next.addEventListener('click', () => { if (state.s1Page < state.s1TotalPages) { state.s1Page++; els.s1Scroll.scrollTop = 0; renderStage1(); } });
+    els.s1Last.addEventListener('click', () => { state.s1Page = state.s1TotalPages; els.s1Scroll.scrollTop = 0; renderStage1(); });
+
+    // Normalisasi Tahap 2 controls
+    els.s2SubTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.s2SubTab = btn.dataset.s2Sub;
+        state.s2Page = 1;
+        els.s2SubTabs.forEach((b) => b.classList.toggle('active', b === btn));
+        els.s2Scroll.scrollTop = 0;
+        renderStage2();
+      });
+    });
+    els.s2Search.addEventListener('input', (e) => {
+      state.s2Search = e.target.value;
+      state.s2Page = 1;
+      clearTimeout(state.debounceTimer);
+      state.debounceTimer = setTimeout(() => { els.s2Scroll.scrollTop = 0; renderStage2(); }, 180);
+    });
+    els.s2Folder.addEventListener('change', (e) => { state.s2Folder = e.target.value; state.s2Page = 1; els.s2Scroll.scrollTop = 0; renderStage2(); });
+    els.s2MasterState.addEventListener('change', (e) => { state.s2MasterState = e.target.value; state.s2Page = 1; els.s2Scroll.scrollTop = 0; renderStage2(); });
+    els.s2PriceState.addEventListener('change', (e) => { state.s2PriceState = e.target.value; state.s2Page = 1; els.s2Scroll.scrollTop = 0; renderStage2(); });
+    els.s2ResetCols.addEventListener('click', () => { state.tableView.delete(`s2-${state.s2SubTab}`); state.s2Page = 1; renderStage2(); });
+    els.s2ExportCsv.addEventListener('click', () => exportContextCsv(`s2-${state.s2SubTab}`));
+    els.s2First.addEventListener('click', () => { state.s2Page = 1; els.s2Scroll.scrollTop = 0; renderStage2(); });
+    els.s2Prev.addEventListener('click', () => { if (state.s2Page > 1) { state.s2Page--; els.s2Scroll.scrollTop = 0; renderStage2(); } });
+    els.s2Next.addEventListener('click', () => { if (state.s2Page < state.s2TotalPages) { state.s2Page++; els.s2Scroll.scrollTop = 0; renderStage2(); } });
+    els.s2Last.addEventListener('click', () => { state.s2Page = state.s2TotalPages; els.s2Scroll.scrollTop = 0; renderStage2(); });
+
+    // Audit controls
+    els.auSubTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.auSubTab = btn.dataset.auSub;
+        state.auPage = 1;
+        els.auSubTabs.forEach((b) => b.classList.toggle('active', b === btn));
+        els.auScroll.scrollTop = 0;
+        closeAuditDrawer();
+        renderAudit();
+      });
+    });
+    els.auSearch.addEventListener('input', (e) => {
+      state.auSearch = e.target.value;
+      state.auPage = 1;
+      clearTimeout(state.debounceTimer);
+      state.debounceTimer = setTimeout(() => { els.auScroll.scrollTop = 0; renderAudit(); }, 180);
+    });
+    els.auFolder.addEventListener('change', (e) => { state.auFolder = e.target.value; state.auPage = 1; els.auScroll.scrollTop = 0; renderAudit(); });
+    els.auMasterState.addEventListener('change', (e) => { state.auMasterState = e.target.value; state.auPage = 1; els.auScroll.scrollTop = 0; renderAudit(); });
+    els.auPriceState.addEventListener('change', (e) => { state.auPriceState = e.target.value; state.auPage = 1; els.auScroll.scrollTop = 0; renderAudit(); });
+    els.auResetCols.addEventListener('click', () => { state.tableView.delete(`au-${state.auSubTab}`); state.auPage = 1; renderAudit(); });
+    els.auExportCsv.addEventListener('click', () => exportContextCsv(`au-${state.auSubTab}`));
+    els.auFirst.addEventListener('click', () => { state.auPage = 1; els.auScroll.scrollTop = 0; renderAudit(); });
+    els.auPrev.addEventListener('click', () => { if (state.auPage > 1) { state.auPage--; els.auScroll.scrollTop = 0; renderAudit(); } });
+    els.auNext.addEventListener('click', () => { if (state.auPage < state.auTotalPages) { state.auPage++; els.auScroll.scrollTop = 0; renderAudit(); } });
+    els.auLast.addEventListener('click', () => { state.auPage = state.auTotalPages; els.auScroll.scrollTop = 0; renderAudit(); });
+
+    // Audit row click & keyboard open/close
+    els.auBody.addEventListener('click', (e) => {
+      const tr = e.target.closest('tr.audit-row');
+      if (!tr) return;
+      const idx = Number(tr.dataset.idx);
+      const row = state.auCurrentSlice[idx];
+      if (row) openAuditReference(row);
+    });
+    els.auBody.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const tr = e.target.closest('tr.audit-row');
+      if (!tr) return;
+      e.preventDefault();
+      const idx = Number(tr.dataset.idx);
+      const row = state.auCurrentSlice[idx];
+      if (row) openAuditReference(row);
+    });
+    els.drawerResetCols.addEventListener('click', () => { state.tableView.delete('audit-drawer'); renderAuditDrawerTable(); });
+    els.drawerExportCsv.addEventListener('click', () => exportContextCsv('audit-drawer'));
+    els.drawerExportXlsx.addEventListener('click', () => exportContextXlsx('audit-drawer', els.drawerExportXlsx));
+    els.drawerClose.addEventListener('click', closeAuditDrawer);
+
+    // Excel Popover events
+    els.xlPopClose.addEventListener('click', closeExcelPopover);
+
+    els.xlSortAsc.addEventListener('click', () => {
+      const pop = state.popover;
+      if (!pop) return;
+      const tv = getTableView(pop.tableKey);
+      const ctx = state.activeContexts.get(pop.tableKey);
+      tv.sort = (tv.sort?.colKey === pop.colKey && tv.sort?.dir === 'asc') ? null : { colKey: pop.colKey, dir: 'asc' };
+      closeExcelPopover();
+      ctx?.resetPage?.();
+      ctx?.rerender();
+    });
+
+    els.xlSortDesc.addEventListener('click', () => {
+      const pop = state.popover;
+      if (!pop) return;
+      const tv = getTableView(pop.tableKey);
+      const ctx = state.activeContexts.get(pop.tableKey);
+      tv.sort = (tv.sort?.colKey === pop.colKey && tv.sort?.dir === 'desc') ? null : { colKey: pop.colKey, dir: 'desc' };
+      closeExcelPopover();
+      ctx?.resetPage?.();
+      ctx?.rerender();
+    });
+
+    els.xlSearchInput.addEventListener('input', (e) => {
+      if (!state.popover) return;
+      state.popover.search = e.target.value;
+      renderPopoverChecklist();
+    });
+
+    els.xlCheckAll.addEventListener('change', (e) => {
+      const pop = state.popover;
+      if (!pop) return;
+      const check = e.target.checked;
+      for (const k of pop.currentMatched) {
+        if (check) pop.draftSelected.add(k);
+        else pop.draftSelected.delete(k);
+      }
+      renderPopoverChecklist();
+    });
+
+    els.xlValList.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[type="checkbox"][data-val-key]');
+      if (!cb || !state.popover) return;
+      const k = cb.dataset.valKey;
+      if (cb.checked) state.popover.draftSelected.add(k);
+      else state.popover.draftSelected.delete(k);
+      renderPopoverChecklist();
+    });
+
+    els.xlBtnClear.addEventListener('click', () => {
+      const pop = state.popover;
+      if (!pop) return;
+      const tv = getTableView(pop.tableKey);
+      const ctx = state.activeContexts.get(pop.tableKey);
+      tv.filters.delete(pop.colKey);
+      if (tv.sort?.colKey === pop.colKey) tv.sort = null;
+      closeExcelPopover();
+      ctx?.resetPage?.();
+      ctx?.rerender();
+    });
+
+    els.xlBtnApply.addEventListener('click', commitPopoverFilter);
+
+    document.addEventListener('mousedown', (e) => {
+      if (!state.popover) return;
+      if (els.xlPopover.contains(e.target)) return;
+      if (e.target.closest('.th-filter-btn')) return;
+      closeExcelPopover();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (state.popover) {
+          closeExcelPopover();
+        } else if (!els.auditDrawer.classList.contains('hidden')) {
+          closeAuditDrawer();
+        } else if (els.sidebar.classList.contains('open')) {
+          setMobileSidebar(false);
+        }
+      } else if (e.key === 'Enter' && state.popover && document.activeElement === els.xlSearchInput) {
+        e.preventDefault();
+        commitPopoverFilter();
+      }
+    });
+
+    updateTopActionButton();
+    renderActiveTab();
+  </script>
+</body>
+</html>

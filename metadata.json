@@ -1,0 +1,6 @@
+{
+  "name": "SKU & Price List Archive",
+  "description": "Static viewer for the Master Barang Accurate catalog and Update Harga price list HTML exports from hrmbm/sku.",
+  "requestFramePermissions": [],
+  "capabilities": []
+}

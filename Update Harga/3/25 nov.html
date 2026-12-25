@@ -1,0 +1,38 @@
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"><link type="text/css" rel="stylesheet" href="resources/sheet.css" >
+<style type="text/css">.ritz .waffle a { color: inherit; }</style><div class="ritz grid-container" dir="ltr"><table class="waffle grid-minimized" cellspacing="0" cellpadding="0"><thead><tr><th class="row-header freezebar-origin-ltr"></th><th id="173846235C0" style="width:100px;">A</th><th id="173846235C1" style="width:100px;">B</th><th id="173846235C2" style="width:100px;">C</th><th id="173846235C3" style="width:100px;">D</th><th id="173846235C4" style="width:100px;">E</th><th id="173846235C5" style="width:100px;">F</th><th id="173846235C6" style="width:100px;">G</th><th id="173846235C7" style="width:100px;">H</th><th id="173846235C8" style="width:100px;">I</th><th id="173846235C9" style="width:100px;">J</th><th id="173846235C10" style="width:100px;">K</th></tr></thead><tbody><tr><th id="173846235R0"><div>1</div></th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th id="173846235R1"><div>2</div></th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th id="173846235R2"><div>3</div></th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th id="173846235R3"><div>4</div></th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th id="173846235R4"><div>5</div></th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th id="173846235R5"><div>6</div></th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th id="173846235R6"><div>7</div></th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th id="173846235R7"><div>8</div></th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table></div><div id='embed_1626375240' class='waffle-embedded-object-overlay' style='width: 930px; height: 126px; display: block;'><img src='resources/image_173846235_0.jpg' style='display: block; pointer-events: none;' height='126' width='930'></div><script>
+  function posObj(sheet, id, row, col, x, y) {
+      var rtl = false;
+      var sheetElement = document.getElementById(sheet);
+      if (!sheetElement) {
+        sheetElement = document.getElementById(sheet + '-grid-container');
+      }
+      if (sheetElement) {
+        rtl = sheetElement.getAttribute('dir') == 'rtl';
+      }
+      var r = document.getElementById(sheet+'R'+row);
+      var c = document.getElementById(sheet+'C'+col);
+      if (r && c) {
+        var objElement = document.getElementById(id);
+        var s = objElement.style;
+        var t = y;
+        while (r && r != sheetElement) {
+          t += r.offsetTop;
+          r = r.offsetParent;
+      }
+      var offsetX = x;
+      while (c && c != sheetElement) {
+        offsetX += c.offsetLeft;
+        c = c.offsetParent;
+      }
+      if (rtl) {
+        offsetX -= objElement.offsetWidth;
+      }
+      s.left = offsetX + 'px';
+      s.top = t + 'px';
+      s.display = 'block';
+      s.border = '1px solid #000000';
+    }
+  }
+
+  function posObjs() {
+  posObj('173846235', 'embed_1626375240', 1, 1, 0, 0);}posObjs();</script>
